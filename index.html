@@ -1,0 +1,564 @@
+<!doctype html><html><head><meta charset=utf-8><title>Fuel Box</title><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-192.png"><meta name="mobile-web-app-capable" content="yes"><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Fuel Box">
+<meta name="theme-color" content="#0b0b0a">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230b0b0a'/%3E%3Crect x='10' y='20' width='44' height='30' rx='7' fill='%23ffd400'/%3E%3Crect x='22' y='13' width='20' height='9' rx='4' fill='none' stroke='%23ffd400' stroke-width='4'/%3E%3Cpath d='M35 24 25 37h7l-3 10 10-13h-7z' fill='%230b0b0a'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;800&family=Inter:wght@400;500;600&display=swap">
+<style>
+/* Layout: one-screen phone app, sticky header, tab views, fixed bottom nav. Black ground, hazard-yellow accent. */
+:root{
+  --bg:#0b0b0a; --panel:#171612; --line:#2b2a22; --fg:#f6f3e6; --muted:#a19d88;
+  --y:#ffd400; --y2:#fff1a0; --ok:#7ee08a; --warn:#ff8a3d; --bad:#ff5a5a;
+  --display:"Bricolage Grotesque","Arial Black",system-ui,sans-serif;
+  --body:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font-family:var(--body);font-size:15px;line-height:1.45;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:0 96px}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--bg)}
+h1,h2,h3{font-family:var(--display);text-wrap:balance;margin:0}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--y);outline-offset:2px}
+.wrap{max-width:560px;margin:0 auto;display:flex;flex-direction:column;gap:16px}
+header{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--bg);display:flex;align-items:center;gap:12px;padding-block:12px}
+header .logo{width:38px;height:38px;flex:none}
+header h1{font-size:22px;font-weight:800;letter-spacing:-.01em}
+header .sub{color:var(--muted);font-size:12px}
+#orb{margin-left:auto;width:56px;height:56px;flex:none}
+.streak{display:flex;align-items:center;gap:6px;background:var(--y);color:#0b0b0a;font-weight:700;border-radius:999px;padding:4px 10px;font-size:13px;white-space:nowrap}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:16px;display:flex;flex-direction:column;gap:12px}
+.label{text-transform:uppercase;letter-spacing:.08em;font-size:11px;color:var(--muted);font-weight:600}
+.rings{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.ring{display:flex;flex-direction:column;align-items:center;gap:4px}
+.ring svg{width:100%;max-width:150px;height:auto}
+.ring .big{font-family:var(--display);font-size:26px;font-weight:800;font-variant-numeric:tabular-nums}
+.ring .small{color:var(--muted);font-size:12px;font-variant-numeric:tabular-nums}
+.quick{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.qbtn{background:#211f17;border:1px solid var(--line);border-radius:14px;padding:12px 6px;display:flex;flex-direction:column;align-items:center;gap:2px;transition:transform .12s}
+.qbtn:active{transform:scale(.95)}
+.qbtn b{font-size:13px}
+.qbtn span{font-size:11px;color:var(--muted);font-variant-numeric:tabular-nums}
+.qbtn .ic{font-size:22px;line-height:1}
+.qbtn.done{border-color:var(--y);background:#2a2610}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.row>*{min-width:0}
+input,select,textarea{background:#0f0e0b;border:1px solid var(--line);border-radius:10px;padding:10px;width:100%}
+.btn{background:var(--y);color:#0b0b0a;border:0;border-radius:12px;padding:10px 14px;font-weight:700;white-space:nowrap}
+.btn.ghost{background:transparent;color:var(--y);border:1px solid var(--y)}
+.btn.sm{padding:6px 10px;font-size:13px}
+.list{display:flex;flex-direction:column;gap:6px;margin:0;padding:0;list-style:none}
+.list li{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:12px;background:#100f0c}
+.list li .grow{flex:1;min-width:0}
+.list li .meta{color:var(--muted);font-size:12px;font-variant-numeric:tabular-nums}
+.x{background:none;border:0;color:var(--muted);font-size:18px;padding:4px 8px}
+.banner{background:var(--y);color:#0b0b0a;border-radius:14px;padding:12px 14px;display:flex;gap:10px;align-items:center;font-weight:600}
+.banner.warn{background:#3a2412;color:var(--warn);border:1px solid var(--warn)}
+.pill{font-size:11px;font-weight:700;border-radius:999px;padding:2px 8px;white-space:nowrap}
+.pill.low{background:#3a1515;color:var(--bad)}
+.pill.okp{background:#16301a;color:var(--ok)}
+.stepper{display:flex;align-items:center;gap:4px}
+.stepper button{width:32px;height:32px;border-radius:10px;border:1px solid var(--line);background:#211f17;font-weight:700}
+.stepper b{min-width:44px;text-align:center;font-variant-numeric:tabular-nums}
+nav{position:fixed;left:0;right:0;bottom:0;z-index:6;background:#0b0b0aee;backdrop-filter:blur(8px);border-top:1px solid var(--line);
+  display:grid;grid-template-columns:repeat(6,1fr);padding:6px max(8px,env(safe-area-inset-right,0px)) calc(6px + env(safe-area-inset-bottom,0px)) max(8px,env(safe-area-inset-left,0px))}
+nav button{background:none;border:0;color:var(--muted);display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;padding:6px 0;border-radius:12px}
+nav button .ic{font-size:20px;line-height:1}
+nav button[aria-current="page"]{color:var(--y)}
+.recipe summary{font-family:var(--display);font-size:18px;font-weight:600;cursor:pointer;list-style:none;display:flex;justify-content:space-between;gap:8px}
+.recipe summary::after{content:"+";color:var(--y)}
+.recipe[open] summary::after{content:"–"}
+.recipe ol,.recipe ul{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:4px}
+.portion{background:#100f0c;border-left:3px solid var(--y);border-radius:8px;padding:8px 10px;font-size:13px}
+.chat{display:flex;flex-direction:column;gap:8px;max-height:52vh;overflow-y:auto}
+.msg{padding:10px 12px;border-radius:14px;max-width:88%;white-space:pre-wrap;word-wrap:break-word}
+.msg.me{align-self:flex-end;background:var(--y);color:#0b0b0a}
+.msg.ai{align-self:flex-start;background:#211f17}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{background:#211f17;border:1px solid var(--line);border-radius:999px;padding:6px 10px;font-size:12px}
+.chip[aria-pressed="true"]{background:var(--y);color:#0b0b0a;border-color:var(--y)}
+#chart{width:100%;height:auto}
+.toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--y);color:#0b0b0a;font-weight:700;padding:10px 16px;border-radius:999px;z-index:20;max-width:90vw;text-align:center;box-shadow:0 8px 30px #0008}
+#confetti{position:fixed;inset:0;pointer-events:none;z-index:19}
+.muted{color:var(--muted);font-size:13px}
+.kpi{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.kpi div{background:#100f0c;border-radius:12px;padding:10px;text-align:center}
+.kpi b{display:block;font-family:var(--display);font-size:20px;font-variant-numeric:tabular-nums}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+
+<div class="wrap">
+  <header>
+    <svg class="logo" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#1b1a14"/><rect x="10" y="20" width="44" height="30" rx="7" fill="#ffd400"/><rect x="22" y="13" width="20" height="9" rx="4" fill="none" stroke="#ffd400" stroke-width="4"/><path d="M35 24 25 37h7l-3 10 10-13h-7z" fill="#0b0b0a"/></svg>
+    <div><h1>Fuel Box</h1><div class="sub" id="dateLbl"></div></div>
+    <div class="streak" id="streak" title="Days in a row with protein target hit">🔥 0</div>
+    <canvas id="orb" aria-hidden="true"></canvas>
+  </header>
+
+  <div id="banners"></div>
+
+  <!-- TODAY -->
+  <section data-view="today" class="wrap">
+    <div class="card">
+      <div class="rings">
+        <div class="ring" id="ringK"></div>
+        <div class="ring" id="ringP"></div>
+      </div>
+      <div class="muted" id="pep" style="text-align:center"></div>
+    </div>
+    <div class="card">
+      <div class="label">Quick log</div>
+      <div class="quick" id="quick"></div>
+    </div>
+    <div class="card">
+      <div class="label">Add something else</div>
+      <form id="customForm" class="row">
+        <input id="cName" placeholder="Food, e.g. 2 dates" required style="flex:2 1 160px">
+        <input id="cK" type="number" inputmode="numeric" placeholder="kcal" required style="flex:1 1 70px">
+        <input id="cP" type="number" inputmode="decimal" placeholder="protein g" style="flex:1 1 80px">
+        <button class="btn" type="submit">Add</button>
+      </form>
+    </div>
+    <div class="card">
+      <div class="label">Today's log</div>
+      <ul class="list" id="log"></ul>
+    </div>
+  </section>
+
+  <!-- FRIDGE -->
+  <section data-view="today" class="wrap">
+    <details class="card recipe" id="fridgeCard">
+      <summary id="fridgeSum">Fridge & pantry</summary>
+      <div class="muted">Quick logs use these up automatically. Items turn red when they hit the low mark.</div>
+      <div class="row">
+        <button class="btn" id="cookLunch">+ Cooked lunch boxes</button>
+        <button class="btn" id="cookDinner">+ Cooked dinner boxes</button>
+      </div>
+      <ul class="list" id="pantry"></ul>
+      <div class="label">Add an item</div>
+      <form id="pantryForm" class="row">
+        <input id="pName" placeholder="Item, e.g. Greek yogurt" required style="flex:2 1 150px">
+        <input id="pQ" type="number" inputmode="decimal" placeholder="qty" required style="flex:1 1 60px">
+        <input id="pU" placeholder="unit" style="flex:1 1 60px">
+        <input id="pL" type="number" inputmode="decimal" placeholder="low at" style="flex:1 1 60px">
+        <button class="btn" type="submit">Add</button>
+      </form>
+    </details>
+  </section>
+
+  <!-- GROCERY -->
+  <section data-view="grocery" class="wrap" hidden>
+    <div class="card">
+      <h2>Groceries</h2>
+      <div class="kpi"><div><span class="label">This list</span><b id="gList">–</b></div><div><span class="label">Spent this month</span><b id="gSpent">–</b></div><div><span class="label">Left of 900</span><b id="gLeft">–</b></div></div>
+      <svg viewBox="0 0 300 14" style="width:100%;height:auto"><rect width="300" height="14" rx="7" fill="#2b2a22"/><rect id="gBar" width="0" height="14" rx="7" fill="var(--y)"/></svg>
+      <div class="muted">The list is worked out from what's in your fridge and one week of the plan. The app prices the whole list on Amazon and on Noon and shows only the cheaper store, so you order from one place. Prices start as my estimates. Type the real price from the app into an item once, and the comparison uses it from then on. Fresh items open a store search, because stock changes by area. The app can't add items to your cart for you. Tick "Bought" once it arrives and it goes into your fridge stock and this month's spend.</div>
+      <div class="portion" id="gCompare"></div>
+      <div class="row"><button class="chip" id="gAll" aria-pressed="false">Show all items</button><button class="chip" id="gSwitch">Show the other list</button></div>
+    </div>
+    <ul class="list" id="groc"></ul>
+  </section>
+
+  <!-- RECIPES -->
+  <section data-view="recipes" class="wrap" hidden>
+    <div class="card"><h2>Batch recipes</h2><div class="muted">Cook Sunday, top up Wednesday or Thursday night. Each recipe shows how to split it into boxes.</div></div>
+    <div id="recipes" class="wrap"></div>
+  </section>
+
+  <!-- COACH -->
+  <section data-view="coach" class="wrap" hidden>
+    <div class="card">
+      <div class="row" style="justify-content:space-between"><h2>Coach & chef</h2>
+        <div class="chips"><button class="chip" data-mode="coach" aria-pressed="true">Nutrition coach</button><button class="chip" data-mode="chef" aria-pressed="false">Chef</button></div></div>
+      <div class="chips" id="prompts"></div>
+      <div class="chat" id="chat"></div>
+      <form id="chatForm" class="row">
+        <input id="chatIn" placeholder="Ask anything about food or cooking" style="flex:1 1 200px" autocomplete="off">
+        <button class="btn" type="submit" id="chatBtn">Send</button>
+      </form>
+      <div class="muted" id="chatNote"></div>
+    </div>
+  </section>
+
+  <!-- GLOW -->
+  <section data-view="glow" class="wrap" hidden>
+    <div class="card">
+      <div class="row" style="justify-content:space-between"><h2>Glow</h2><div class="streak" id="glowStreak">✨ 0 days</div></div>
+      <div class="muted">Hair, skin and face, from the inside and the outside.</div>
+      <div class="portion">The honest bit: no food or tool spot-reduces cheek fat. Your face slims as overall body fat drops, so the 1,550 kcal plan is doing the real work. Puffiness drops fast with less salt and processed food, 3+ litres of water, 7-8 hours of sleep and less alcohol. "Metabolism boosters" (green tea, chilli, coffee) add very little. Protein, lifting and daily steps are what move the needle.</div>
+    </div>
+    <div class="card">
+      <div class="row" style="justify-content:space-between"><div class="label">Water today</div><b id="waterLbl"></b></div>
+      <div class="row"><button class="btn" data-water="250">+ Glass 250 ml</button><button class="btn ghost" data-water="500">+ Bottle 500 ml</button><button class="btn ghost sm" data-water="-250">Undo</button></div>
+      <svg viewBox="0 0 300 14" style="width:100%;height:auto"><rect width="300" height="14" rx="7" fill="#2b2a22"/><rect id="waterBar" width="0" height="14" rx="7" fill="var(--y)"/></svg>
+    </div>
+    <div class="card">
+      <div class="label">Hair & skin add-ons · counted in your calories</div>
+      <div class="quick" id="aes"></div>
+      <div class="muted">Pick one or two a day and keep it inside 1,550 kcal. Swap the banana for the nuts on days you add both.</div>
+    </div>
+    <div class="card">
+      <div class="label">Routine today</div>
+      <ul class="list" id="routine"></ul>
+      <form id="rForm" class="row">
+        <input id="rName" placeholder="Add a step, e.g. Lip balm" required style="flex:2 1 150px">
+        <select id="rFreq" style="flex:1 1 110px"><option value="daily">Daily</option><option value="3x">3x a week</option><option value="weekly">Weekly</option></select>
+        <button class="btn" type="submit">Add</button>
+      </form>
+    </div>
+  </section>
+
+  <!-- PROGRESS -->
+  <section data-view="progress" class="wrap" hidden>
+    <div class="card">
+      <h2>Weight</h2>
+      <div class="kpi"><div><span class="label">Now</span><b id="kNow">–</b></div><div><span class="label">Lost</span><b id="kLost">–</b></div><div><span class="label">To go</span><b id="kGo">–</b></div></div>
+      <svg id="chart" viewBox="0 0 340 170" role="img" aria-label="Weight over time"></svg>
+      <form id="wForm" class="row">
+        <input id="wIn" type="number" step="0.1" inputmode="decimal" placeholder="Today's weight, kg" required style="flex:1 1 160px">
+        <button class="btn" type="submit">Log weight</button>
+      </form>
+      <ul class="list" id="wList"></ul>
+    </div>
+    <div class="card">
+      <div class="label">Settings</div>
+      <div class="row"><label for="sRem" style="flex:1 1 140px">Weigh-in reminder</label>
+        <select id="sRem" style="flex:1 1 140px"><option value="1">Every day</option><option value="2">Every 2 days</option><option value="7">Weekly</option></select></div>
+      <div class="row"><label for="sK" style="flex:1 1 140px">Daily kcal target</label><input id="sK" type="number" style="flex:1 1 140px"></div>
+      <div class="row"><label for="sP" style="flex:1 1 140px">Daily protein target (g)</label><input id="sP" type="number" style="flex:1 1 140px"></div>
+      <div class="row"><label for="sG" style="flex:1 1 140px">Goal weight (kg)</label><input id="sG" type="number" step="0.1" style="flex:1 1 140px"></div>
+      <div class="muted" id="syncNote"></div>
+      <div class="row"><button class="btn sm ghost" type="button" id="bkOut">Download backup</button><label class="btn sm ghost" style="cursor:pointer">Restore backup<input type="file" id="bkIn" accept="application/json" hidden></label></div>
+    </div>
+  </section>
+</div>
+
+<nav id="nav">
+  <button data-go="today" aria-current="page"><span class="ic">⚡</span>Today</button>
+  <button data-go="grocery"><span class="ic">🛒</span>Grocery</button>
+  <button data-go="recipes"><span class="ic">🍳</span>Recipes</button>
+  <button data-go="glow"><span class="ic">✨</span>Glow</button>
+  <button data-go="coach"><span class="ic">💬</span>Coach</button>
+  <button data-go="progress"><span class="ic">📈</span>Progress</button>
+</nav>
+<canvas id="confetti"></canvas>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+window.claude=window.claude||{use:()=>Promise.reject(new Error("standalone"))};
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const dkey=(d=new Date())=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+const uid=()=>Math.random().toString(36).slice(2,9);
+
+const QUICK=[
+  {id:"espresso",ic:"☕",name:"Double espresso",k:5,p:0,uses:"coffee"},
+  {id:"creatine",ic:"💧",name:"Creatine",k:0,p:0,uses:"creatine"},
+  {id:"shake",ic:"🥤",name:"Protein shake",k:120,p:24,uses:"whey"},
+  {id:"banana",ic:"🍌",name:"Banana",k:105,p:1,uses:"banana"},
+  {id:"lunch",ic:"🍱",name:"Lunch box",k:650,p:75,uses:"lunchbox"},
+  {id:"dinner",ic:"🐟",name:"Dinner box",k:650,p:77,uses:"dinnerbox"},
+];
+const AES=[
+  {id:"almonds",ic:"🌰",name:"Almonds 15 g",k:90,p:3,why:"Vitamin E for skin"},
+  {id:"walnuts",ic:"🧠",name:"Walnuts 15 g",k:100,p:2,why:"Omega-3 for skin and hair"},
+  {id:"pumpkin",ic:"🎃",name:"Pumpkin seeds 15 g",k:85,p:5,why:"Zinc for hair and beard"},
+  {id:"brazil",ic:"🥜",name:"Brazil nut ×1",k:33,p:1,why:"Selenium. One a day max"},
+  {id:"sardines",ic:"🐟",name:"Sardines 1 can",k:190,p:22,why:"Omega-3 and protein"},
+  {id:"orange",ic:"🍊",name:"Orange",k:60,p:1,why:"Vitamin C for collagen"},
+  {id:"greentea",ic:"🍵",name:"Green tea",k:0,p:0,why:"Antioxidants, no sugar"},
+  {id:"spinach",ic:"🥬",name:"Spinach 100 g",k:25,p:3,why:"Iron and folate for hair"},
+  {id:"egg",ic:"🥚",name:"Extra egg",k:70,p:6,why:"Biotin and protein"},
+];
+/* pid = fridge item it refills; week = how much one week of the plan uses; pack = amount per pack bought */
+const GROC=[
+  {pid:"chicken",name:"Chicken breast, 2 kg frozen",pack:2,unit:"kg",week:2.7,aed:41,q:"frozen chicken breast 2kg",pick:"Al Areesh Frozen Chicken Breast 2 kg",url:"https://www.amazon.ae/dp/B0B94NKJ6L"},
+  {pid:"fish",name:"White fish fillet, 1 kg frozen",pack:1,unit:"kg",week:1,aed:25,q:"frozen white fish fillet",pick:"Searock Frozen Basa Fillet 1 kg (cleaned, boneless)",url:"https://www.amazon.ae/dp/B08MTNTZ9B"},
+  {pid:"eggs",name:"Eggs, tray of 30",pack:30,unit:"pcs",week:16,aed:18,q:"eggs 30 pieces"},
+  {pid:"rice",name:"Basmati rice, 2 kg",pack:2,unit:"kg",week:0.6,aed:22,q:"basmati rice 2kg",pick:"India Gate Super Basmati 2 kg",url:"https://www.amazon.ae/dp/B00N8YKN48"},
+  {pid:"potato",name:"Potatoes, 2 kg",pack:2,unit:"kg",week:1.2,aed:8,q:"potatoes 2kg"},
+  {pid:"veg",name:"Frozen mixed veg, 900 g",pack:0.9,unit:"kg",week:1.1,aed:13,q:"frozen mixed vegetables 900g",pick:"Emborg Frozen Mixed Vegetables 900 g",url:"https://www.noon.com/uae-en/fresh-frozen-mixed-vegetables-900-g/N27680323A/p/"},
+  {pid:"yogurt",name:"Greek yogurt, 4 tubs",pack:4,unit:"tubs",week:7,aed:18,q:"greek yogurt 170g"},
+  {pid:"banana",name:"Bananas, 1 kg",pack:6,unit:"pcs",week:6,aed:7,q:"banana 1kg"},
+  {pid:"whey",name:"Whey protein, 2 lb",pack:30,unit:"scoops",week:7,aed:140,q:"whey protein 2lb",pick:"NOW Whey Protein Creamy Vanilla 2 lb",url:"https://www.noon.com/uae-en/whey-protein-powder-creamy-vanilla-2-lbs-907-g/Z94862F9B278B113EE140Z/p/"},
+  {pid:"creatine",name:"Creatine monohydrate, 300 g",pack:60,unit:"servings",week:7,aed:75,q:"creatine monohydrate 300g",pick:"Optimum Nutrition Micronized Creatine 300 g",url:"https://www.amazon.ae/dp/B002DYIZEE"},
+  {pid:"coffee",name:"Espresso pods / coffee",pack:20,unit:"shots",week:7,aed:25,q:"espresso coffee"},
+  {pid:"nuts",name:"Almonds + walnuts mix, 500 g",pack:33,unit:"handfuls",week:7,aed:30,q:"almonds walnuts 500g"},
+  {pid:"seeds",name:"Pumpkin seeds, 250 g",pack:16,unit:"handfuls",week:4,aed:20,q:"pumpkin seeds 250g",pick:"True Elements Raw Pumpkin Seeds 250 g",url:"https://www.amazon.ae/dp/B01M3SDPPK"},
+  {pid:"oranges",name:"Oranges, 1 kg",pack:6,unit:"pcs",week:5,aed:7,q:"oranges 1kg"},
+  {pid:"sardines",name:"Sardines in water, 6 tins",pack:6,unit:"cans",week:2,aed:55,q:"sardines in water",pick:"Season Sardines in Water, No Salt Added, 6 tins",url:"https://www.amazon.ae/dp/B08LF1NGBV"},
+  {pid:"water",name:"Water, 12 × 1.5 L",pack:12,unit:"bottles",week:14,aed:15,q:"drinking water 1.5l 12"},
+];
+const DEFAULT_ROUTINE=[
+  {id:"am",name:"AM: serum + moisturizer + sunscreen",f:"daily"},
+  {id:"guasha",name:"Gua sha / roller massage (5 min, light pressure)",f:"daily"},
+  {id:"mew",name:"Mewing / posture check",f:"daily"},
+  {id:"minox",name:"Minoxidil on beard",f:"daily",note:"Skip it for 24 h after microneedling"},
+  {id:"hairwash",name:"Hair wash with sodium-free mineral water",f:"3x"},
+  {id:"dandruff",name:"Anti-dandruff shampoo",f:"3x"},
+  {id:"hserum",name:"Hair serum",f:"3x"},
+  {id:"needle",name:"Beard microneedling (clean roller)",f:"weekly",note:"No minoxidil for 24 h after"},
+];
+const DEFAULT={
+  settings:{kcal:1550,protein:145,goal:68,start:78,remind:7},
+  routine:DEFAULT_ROUTINE,
+  weights:[],
+  pantry:[
+    {id:"lunchbox",name:"Lunch boxes (chicken, rice, veg)",qty:0,unit:"boxes",low:1},
+    {id:"dinnerbox",name:"Dinner boxes (chicken/fish, potato, eggs)",qty:0,unit:"boxes",low:1},
+    {id:"whey",name:"Whey protein",qty:30,unit:"scoops",low:5},
+    {id:"creatine",name:"Creatine",qty:60,unit:"servings",low:7},
+    {id:"coffee",name:"Espresso",qty:20,unit:"shots",low:4},
+    {id:"banana",name:"Bananas",qty:6,unit:"pcs",low:1},
+    {id:"chicken",name:"Raw chicken breast",qty:2,unit:"kg",low:0.5},
+    {id:"fish",name:"Frozen white fish",qty:1,unit:"kg",low:0.3},
+    {id:"eggs",name:"Eggs",qty:30,unit:"pcs",low:6},
+    {id:"rice",name:"Rice",qty:2,unit:"kg",low:0.5},
+    {id:"potato",name:"Potatoes",qty:2,unit:"kg",low:0.5},
+    {id:"veg",name:"Frozen mixed veg",qty:0.9,unit:"kg",low:0.2},
+    {id:"yogurt",name:"Greek yogurt",qty:4,unit:"tubs",low:1},
+  ]
+};
+const RECIPES=[
+  {t:"Chicken, rice & veg box",tag:"Lunch · makes 7",ing:["1.6 kg raw chicken breast","840 g cooked rice (about 2.5 cups raw)","1 kg frozen mixed veg","1 tbsp oil, salt, pepper, garlic powder, paprika"],
+   steps:["Rice cooker: rinse rice, 1:1.5 water, start.","Cut chicken into strips, toss with oil and spices.","Air fry 190°C for 14-16 min, shake halfway (2 batches).","Microwave or steam veg 5 min, season lightly.","Cool 20 min before closing lids."],
+   portion:"Each box: 220 g cooked chicken + 120 g rice + 150 g veg ≈ 650 kcal, 75 g protein. Fridge days 1-3, freeze days 4-7 and move one to the fridge the night before.",stock:{lunchbox:7}},
+  {t:"Air-fried fish, potatoes & eggs",tag:"Dinner · makes 4",ing:["1 kg frozen white fish fillet","600 g potatoes","8 eggs","Lemon, chilli flakes, salt, 1 tsp oil","4 tubs Greek yogurt, cucumber for salad"],
+   steps:["Boil eggs 10 min, cool in cold water, peel.","Cube potatoes, toss with 1 tsp oil, air fry 200°C 18-20 min.","Pat fish dry, season, air fry 190°C 10-12 min.","Pack fish + potatoes; keep eggs, yogurt and salad separate."],
+   portion:"Each box: 250 g fish + 150 g potatoes + 2 eggs + yogurt + salad ≈ 650 kcal, 77 g protein. Fish keeps 3 days in the fridge, so cook this one Wednesday.",stock:{dinnerbox:4}},
+  {t:"Air-fried tandoori chicken",tag:"Dinner swap · makes 3",ing:["750 g raw chicken breast","150 g yogurt","1 tbsp tandoori masala, ginger-garlic paste, lemon, salt"],
+   steps:["Mix yogurt, masala, paste, lemon and salt.","Coat chicken, rest 30 min (or overnight).","Air fry 200°C 15-18 min, turning once."],
+   portion:"Each box: 1/3 of the chicken + 150 g potatoes + 2 eggs + salad ≈ 630 kcal, 75 g protein.",stock:{dinnerbox:3}},
+  {t:"Egg bhurji (5-minute backup)",tag:"Emergency meal",ing:["4 eggs","1/2 onion, 1 tomato, green chilli","Turmeric, salt, 1 tsp oil"],
+   steps:["Sauté onion, chilli and tomato 3 min.","Add beaten eggs and turmeric, stir until just set."],
+   portion:"One plate ≈ 330 kcal, 25 g protein. Use it when the fridge runs out of boxes.",stock:null},
+];
+
+let S=structuredClone(DEFAULT), DAYS={}, db=null, mode="coach", chatLog=[];
+const today=()=>dkey();
+function loadLocal(){try{const j=JSON.parse(localStorage.getItem("fuelbox")||"null");if(j){S=Object.assign(structuredClone(DEFAULT),j.S);DAYS=j.DAYS||{};}}catch(e){}}
+function saveLocal(){try{localStorage.setItem("fuelbox",JSON.stringify({S,DAYS}))}catch(e){}}
+const timers={};
+function persist(path,dataFn){saveLocal();if(!db)return;clearTimeout(timers[path]);timers[path]=setTimeout(()=>{db.doc(path).set(dataFn()).catch(e=>note("Could not save: "+(e.code||e.message)))},500);}
+const saveMain=()=>persist("app/main",()=>({settings:S.settings,weights:S.weights,pantry:S.pantry,routine:S.routine,spend:S.spend||[],prices:S.prices||{}}));
+let gAll=false,gStore=null;
+/* extra store picks so each item has a page in both stores; missing ones open that store's search */
+const ALT={rice:{no:["India Gate Basmati Rice 2 kg","https://supermall.noon.com/uae-en/basmati-rice-2kg/N12279524A/p/"]},
+  creatine:{no:["GAT Sport Creatine Monohydrate 300 g","https://www.noon.com/uae-en/creatine-monohydrate-300g-60-servings-unflavored-pure-100-creatine-for-muscle-strength-power-endurance-supports-muscle-growth-performance-no-fillers/Z10952E0B909556D22A56Z/p/"]},
+  sardines:{no:["Beach Cliff Sardines in Water (12 tins, buy once)","https://www.noon.com/uae-en/beach-cliff-wild-caught-sardines-in-water-12-pack/ZDD916E69E9EE84E29AE0Z/p/"]}};
+const STORES={am:"Amazon",no:"Noon"},FEE=10,FREE_OVER=100;
+function link(i,st){const own=i.url&&(i.url.includes("amazon")?"am":"no")===st;if(own)return [i.pick,i.url];const a=(ALT[i.pid]||{})[st];if(a)return a;
+  return [null,st==="am"?"https://www.amazon.ae/s?k="+encodeURIComponent(i.q):"https://www.noon.com/uae-en/search/?q="+encodeURIComponent(i.q)]}
+const price=(i,st)=>{const v=(S.prices||{})[st+":"+i.pid];return v>0?+v:i.aed};
+function groceryNeeds(){return GROC.map(g=>{const p=S.pantry.find(x=>x.id===g.pid),have=p?p.qty:0,short=g.week-have;
+  return {...g,have,packs:short>0?Math.ceil(short/g.pack):0}})}
+function basket(need,st){const sub=need.reduce((a,i)=>a+i.packs*price(i,st),0);return {sub,fee:sub&&sub<FREE_OVER?FEE:0,tot:sub+(sub&&sub<FREE_OVER?FEE:0)}}
+function bestStore(need){const a=basket(need,"am"),n=basket(need,"no");return {a,n,best:n.tot<a.tot?"no":"am"}}
+function renderGrocery(){const m=today().slice(0,7),spent=(S.spend||[]).filter(s=>s.d.slice(0,7)===m).reduce((a,s)=>a+s.aed,0);
+  const items=groceryNeeds(),need=items.filter(i=>i.packs),cap=900,{a,n,best}=bestStore(need),st=gStore||best,b=st==="am"?a:n;
+  $("#gList").textContent=Math.round(b.tot)+" AED";$("#gSpent").textContent=Math.round(spent)+" AED";$("#gLeft").textContent=Math.round(cap-spent)+" AED";
+  $("#gBar").setAttribute("width",Math.min(spent/cap,1)*300);$("#gBar").setAttribute("fill",spent>cap?"var(--bad)":"var(--y)");
+  $("#gCompare").innerHTML=need.length?`<b>Order everything on ${STORES[best]}.</b> Amazon ~${Math.round(a.tot)} AED vs Noon ~${Math.round(n.tot)} AED${a.fee||n.fee?" (includes ~"+FEE+" AED delivery under "+FREE_OVER+" AED)":""}.${gStore&&gStore!==best?` <span class="pill low">You're viewing ${STORES[gStore]}</span>`:""}`:"";
+  $("#gSwitch").textContent="Show the "+STORES[st==="am"?"no":"am"]+" list";
+  const show=gAll?items:need;
+  $("#groc").innerHTML=show.length?show.map(i=>{const [pk,url]=link(i,st);return `<li class="card" style="flex-direction:row;padding:12px"><div class="grow"><b>${esc(i.name)}</b> ${i.packs?`<span class="pill low">Buy ${i.packs}</span>`:'<span class="pill okp">Stocked</span>'}
+    <div class="meta" style="color:var(--y2)">${pk?"Pick: "+esc(pk):"Opens a "+STORES[st]+" search: choose the cheapest one"}</div><div class="meta">You have ${fmt(i.have)} ${esc(i.unit)} · need ${fmt(i.week)}/week</div>
+    <label class="meta row" style="gap:6px">Price on ${STORES[st]}, AED <input type="number" inputmode="decimal" data-price="${st}:${esc(i.pid)}" value="${price(i,st)}" style="width:80px;padding:4px 6px"></label></div>
+    <div style="display:flex;flex-direction:column;gap:6px;flex:none"><a class="btn sm" href="${esc(url)}" target="_blank" rel="noopener" style="text-decoration:none;text-align:center">${STORES[st]} ↗</a>
+    <button class="btn sm ghost" data-bought="${esc(i.pid)}">Bought</button></div></li>`}).join("")
+    :`<li class="muted">Nothing needed this week. Your fridge covers the plan. 🎉</li>`;
+  $("#fridgeSum").textContent="Fridge & pantry"+(S.pantry.filter(p=>p.qty<=p.low).length?" · "+S.pantry.filter(p=>p.qty<=p.low).length+" low":"")}
+function bought(pid){const g=GROC.find(x=>x.pid===pid),need=groceryNeeds(),n=(need.find(x=>x.pid===pid)||{}).packs||1,st=gStore||bestStore(need.filter(i=>i.packs)).best;let p=S.pantry.find(x=>x.id===pid);
+  if(!p){p={id:pid,name:g.name.split(",")[0],qty:0,unit:g.unit,low:Math.max(1,Math.round(g.week/4))};S.pantry.push(p)}
+  p.qty=fmt(p.qty+g.pack*n);S.spend=(S.spend||[]).concat([{d:today(),aed:price(g,st)*n,name:g.name}]);saveMain();renderAll();toast(`${n} × ${g.name.split(",")[0]} added to the fridge`)}
+const saveDay=k=>persist("days/"+k,()=>{const d=DAYS[k]||{};return {entries:d.entries||[],water:d.water||0,done:d.done||[]}});
+const dayOf=k=>(DAYS[k]=DAYS[k]||{entries:[]},DAYS[k].entries=DAYS[k].entries||[],DAYS[k]);
+function lastDone(id){for(let i=0;i<60;i++){const d=new Date();d.setDate(d.getDate()-i);if(((DAYS[dkey(d)]||{}).done||[]).includes(id))return i}return null}
+function glowStreak(){const daily=S.routine.filter(r=>r.f==="daily");if(!daily.length)return 0;let n=0,d=new Date();
+  const ok=k=>daily.every(r=>((DAYS[k]||{}).done||[]).includes(r.id));if(!ok(dkey(d)))d.setDate(d.getDate()-1);while(ok(dkey(d))){n++;d.setDate(d.getDate()-1)}return n}
+function renderGlow(){const day=DAYS[today()]||{},w=day.water||0,done=day.done||[],e=day.entries||[];
+  $("#waterLbl").textContent=(w/1000).toFixed(2)+" / 3 L";$("#waterBar").setAttribute("width",Math.min(w/3000,1)*300);
+  $("#aes").innerHTML=AES.map(a=>{const n=e.filter(x=>x.q===a.id).length;return `<button class="qbtn ${n?"done":""}" data-aes="${a.id}"><span class="ic">${a.ic}</span><b>${a.name}${n>1?" ×"+n:""}</b><span>${a.k} kcal · ${a.why}</span></button>`}).join("");
+  const needle=lastDone("needle");
+  $("#routine").innerHTML=S.routine.map(r=>{const on=done.includes(r.id),ld=lastDone(r.id),gap=r.f==="weekly"?7:r.f==="3x"?2:1;
+    const due=!on&&(ld===null||ld>=gap),warn=r.id==="minox"&&needle===0;
+    const info=on?"Done today":ld===null?"Not done yet":ld===0?"":(ld===1?"Yesterday":ld+" days ago");
+    return `<li><input type="checkbox" id="r_${esc(r.id)}" data-rt="${esc(r.id)}" ${on?"checked":""} style="width:22px;height:22px;accent-color:var(--y);flex:none">
+    <label class="grow" for="r_${esc(r.id)}">${esc(r.name)} ${due&&r.f!=="daily"?'<span class="pill okp">Due</span>':""}${warn?' <span class="pill low">Needled today, skip</span>':""}
+    <div class="meta">${{daily:"Daily","3x":"3x a week",weekly:"Weekly"}[r.f]||""} · ${info}${r.note?" · "+esc(r.note):""}</div></label>
+    <button class="x" data-rdel="${esc(r.id)}" aria-label="Remove step">×</button></li>`}).join("");
+  $("#glowStreak").textContent="✨ "+glowStreak()+" days"}
+function note(t){$("#syncNote").textContent=t}
+
+function toast(t){const el=document.createElement("div");el.className="toast";el.textContent=t;document.body.appendChild(el);setTimeout(()=>el.remove(),2200)}
+function totals(k=today()){const e=(DAYS[k]||{}).entries||[];return e.reduce((a,x)=>({k:a.k+(+x.k||0),p:a.p+(+x.p||0)}),{k:0,p:0})}
+function streak(){let n=0,d=new Date();if(totals(dkey(d)).p<S.settings.protein*0.85)d.setDate(d.getDate()-1);
+  while(totals(dkey(d)).p>=S.settings.protein*0.85){n++;d.setDate(d.getDate()-1)}return n}
+
+function ring(el,val,target,label,unit,color){
+  const r=52,c=2*Math.PI*r,f=Math.min(val/target,1),over=val>target*1.08;
+  el.innerHTML=`<svg viewBox="0 0 130 130"><circle cx="65" cy="65" r="${r}" fill="none" stroke="#2b2a22" stroke-width="12"/>
+  <circle cx="65" cy="65" r="${r}" fill="none" stroke="${over?"var(--warn)":color}" stroke-width="12" stroke-linecap="round" stroke-dasharray="${c}" stroke-dashoffset="${c*(1-f)}" transform="rotate(-90 65 65)" style="transition:stroke-dashoffset .6s"/>
+  <text x="65" y="62" text-anchor="middle" fill="var(--fg)" font-family="Bricolage Grotesque,Arial Black,sans-serif" font-size="26" font-weight="800">${Math.round(val)}</text>
+  <text x="65" y="82" text-anchor="middle" fill="var(--muted)" font-size="11">of ${target} ${unit}</text></svg>
+  <div class="small">${label} · ${Math.max(0,Math.round(target-val))} ${unit} left</div>`;
+}
+function pep(t){const s=S.settings,h=new Date().getHours();
+  if(t.p>=s.protein)return "Protein target smashed. That's how belly fat goes. 💪";
+  if(t.k>s.kcal*1.08)return "A bit over today. No stress, tomorrow's boxes are ready.";
+  if(h>=20)return "Kitchen's closed after 8 PM. Water or black coffee only.";
+  if(!t.k)return "Fresh day. Start with the espresso and shake.";
+  return `${Math.round(s.protein-t.p)} g protein to go. You've got this.`}
+
+function renderToday(){
+  const t=totals(),s=S.settings,e=(DAYS[today()]||{}).entries||[];
+  ring($("#ringK"),t.k,s.kcal,"Calories","kcal","var(--y)");
+  ring($("#ringP"),t.p,s.protein,"Protein","g","var(--y2)");
+  $("#pep").textContent=pep(t);
+  $("#quick").innerHTML=QUICK.map(q=>{const n=e.filter(x=>x.q===q.id).length;
+    return `<button class="qbtn ${n?"done":""}" data-q="${q.id}"><span class="ic">${q.ic}</span><b>${q.name}${n>1?" ×"+n:""}</b><span>${q.k} kcal · ${q.p} g</span></button>`}).join("");
+  $("#log").innerHTML=e.length?e.slice().reverse().map(x=>`<li><div class="grow">${esc(x.name)}<div class="meta">${esc(x.t)} · ${+x.k} kcal · ${+x.p} g protein</div></div><button class="x" data-del="${esc(x.id)}" aria-label="Remove">×</button></li>`).join("")
+    :`<li class="muted">Nothing logged yet. Tap a quick-log button above.</li>`;
+  const st=streak();$("#streak").textContent="🔥 "+st+(st===1?" day":" days");
+  orbTarget=Math.min(t.p/s.protein,1);
+}
+function addEntry(x){const k=today();DAYS[k]=DAYS[k]||{entries:[]};const before=totals().p;
+  DAYS[k].entries.push({id:uid(),t:new Date().toTimeString().slice(0,5),...x});saveDay(k);
+  if(new Date().getHours()>=20&&x.k>20)toast("Logged. Heads up: it's past 8 PM.");
+  if(before<S.settings.protein&&totals().p>=S.settings.protein){confetti();toast("Protein target hit! 🎉")}
+  renderAll()}
+
+function renderBanners(){const b=[],s=S.settings,last=S.weights[S.weights.length-1];
+  const due=!last||(Date.now()-new Date(last.d+"T00:00").getTime())/864e5>=s.remind-0.01;
+  if(due)b.push(`<div class="banner">⚖️ <span style="flex:1">Time to weigh in${last?"":" for the first time"}. Morning, after the bathroom, before the shake.</span><button class="btn sm ghost" style="background:#0b0b0a" data-go="progress">Log</button></div>`);
+  const low=S.pantry.filter(p=>p.qty<=p.low);
+  if(low.length)b.push(`<div class="banner warn">🛒 <span style="flex:1">Running low: ${low.slice(0,4).map(p=>esc(p.name.split(" (")[0])).join(", ")}${low.length>4?" +"+(low.length-4):""}</span><button class="btn sm ghost" data-go="grocery">Shop</button></div>`);
+  $("#banners").innerHTML=b.join("")}
+
+function fmt(n){return Math.round(n*100)/100}
+function renderPantry(){
+  $("#pantry").innerHTML=S.pantry.map(p=>{const step=p.unit==="kg"?0.25:1;return `<li><div class="grow">${esc(p.name)} ${p.qty<=p.low?'<span class="pill low">Low</span>':''}<div class="meta">low at ${fmt(p.low)} ${esc(p.unit)}</div></div>
+   <div class="stepper"><button data-step="${esc(p.id)}" data-d="${-step}" aria-label="Less">−</button><b>${fmt(p.qty)} <span class="meta">${esc(p.unit)}</span></b><button data-step="${esc(p.id)}" data-d="${step}" aria-label="More">+</button></div>
+   <button class="x" data-pdel="${esc(p.id)}" aria-label="Delete item">×</button></li>`}).join("")}
+function bump(id,d){const p=S.pantry.find(x=>x.id===id);if(!p)return;p.qty=Math.max(0,fmt(p.qty+d));saveMain();
+  if(d<0&&p.qty===p.low)toast(p.name.split(" (")[0]+" is running low")}
+
+function renderRecipes(){$("#recipes").innerHTML=RECIPES.map((r,i)=>`<details class="card recipe"${i?"":" open"}><summary>${esc(r.t)}</summary>
+  <div class="label">${esc(r.tag)}</div><div><b>You need</b><ul>${r.ing.map(x=>`<li>${esc(x)}</li>`).join("")}</ul></div>
+  <div><b>Steps</b><ol>${r.steps.map(x=>`<li>${esc(x)}</li>`).join("")}</ol></div><div class="portion">${esc(r.portion)}</div>
+  ${r.stock?`<button class="btn sm" data-cooked="${i}">I cooked this, add boxes to fridge</button>`:""}</details>`).join("")}
+
+function renderProgress(){const s=S.settings,w=S.weights;
+  const now=w.length?w[w.length-1].kg:null,start=w.length?w[0].kg:s.start;
+  $("#kNow").textContent=now?now.toFixed(1):"–";$("#kLost").textContent=now?(start-now).toFixed(1):"–";$("#kGo").textContent=now?Math.max(0,now-s.goal).toFixed(1):"–";
+  $("#wList").innerHTML=w.slice().reverse().slice(0,10).map(x=>`<li><div class="grow">${x.kg.toFixed(1)} kg<div class="meta">${x.d}</div></div><button class="x" data-wdel="${x.d}" aria-label="Remove">×</button></li>`).join("")||`<li class="muted">No weigh-ins yet. Log your first one above.</li>`;
+  const W=340,H=170,L=34,R=10,T=12,B=24,pts=w.slice(-20);
+  let svg="";const vals=pts.map(p=>p.kg).concat([s.goal]);const lo=Math.floor(Math.min(...vals)-1),hi=Math.ceil(Math.max(...vals,s.start)+0.5);
+  const y=v=>T+(hi-v)/(hi-lo)*(H-T-B),x=i=>L+(pts.length<2?(W-L-R)/2:i*(W-L-R)/(pts.length-1));
+  for(let v=lo;v<=hi;v+=Math.max(1,Math.round((hi-lo)/4)))svg+=`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="#2b2a22"/><text x="${L-6}" y="${y(v)+4}" text-anchor="end" fill="var(--muted)" font-size="10">${v}</text>`;
+  svg+=`<line x1="${L}" x2="${W-R}" y1="${y(s.goal)}" y2="${y(s.goal)}" stroke="var(--ok)" stroke-dasharray="4 4"/><text x="${W-R}" y="${y(s.goal)-4}" text-anchor="end" fill="var(--ok)" font-size="10">goal ${s.goal}</text>`;
+  if(pts.length){const line=pts.map((p,i)=>`${x(i)},${y(p.kg)}`).join(" ");
+    if(pts.length>1)svg+=`<polygon points="${x(0)},${H-B} ${line} ${x(pts.length-1)},${H-B}" fill="#ffd40022"/><polyline points="${line}" fill="none" stroke="var(--y)" stroke-width="2.5"/>`;
+    const lp=pts[pts.length-1];svg+=`<circle cx="${x(pts.length-1)}" cy="${y(lp.kg)}" r="5" fill="var(--y)"/>`;
+    svg+=`<text x="${x(0)}" y="${H-6}" fill="var(--muted)" font-size="10" text-anchor="${pts.length>1?"start":"middle"}">${pts[0].d.slice(5)}</text>`;
+    if(pts.length>1)svg+=`<text x="${x(pts.length-1)}" y="${H-6}" fill="var(--muted)" font-size="10" text-anchor="end">${lp.d.slice(5)}</text>`;}
+  else svg+=`<text x="${W/2}" y="${H/2}" text-anchor="middle" fill="var(--muted)" font-size="12">Your line starts with the first weigh-in</text>`;
+  $("#chart").innerHTML=svg;
+  for(const [id,k] of [["#sRem","remind"],["#sK","kcal"],["#sP","protein"],["#sG","goal"]])if(document.activeElement!==$(id))$(id).value=s[k];
+}
+function renderAll(){$("#dateLbl").textContent=new Date().toLocaleDateString(undefined,{weekday:"long",day:"numeric",month:"short"});
+  renderToday();renderBanners();renderPantry();renderProgress();renderGlow();renderGrocery()}
+
+/* navigation */
+function go(v){$$("[data-view]").forEach(s=>s.hidden=s.dataset.view!==v);$$("#nav button").forEach(b=>b.setAttribute("aria-current",b.dataset.go===v?"page":"false"));scrollTo(0,0)}
+document.addEventListener("click",e=>{const t=e.target.closest("button");if(!t)return;
+  if(t.dataset.go)go(t.dataset.go);
+  if(t.dataset.q){const q=QUICK.find(x=>x.id===t.dataset.q);addEntry({q:q.id,name:q.name,k:q.k,p:q.p});if(q.uses){bump(q.uses,-1);renderAll()}toast(q.ic+" "+q.name+" logged")}
+  if(t.dataset.del){const k=today(),e2=DAYS[k].entries,x=e2.find(y=>y.id===t.dataset.del);DAYS[k].entries=e2.filter(y=>y!==x);
+    if(x&&x.q){const q=QUICK.find(y=>y.id===x.q);if(q&&q.uses)bump(q.uses,1)}saveDay(k);renderAll()}
+  if(t.dataset.aes){const a=AES.find(x=>x.id===t.dataset.aes);addEntry({q:a.id,name:a.name,k:a.k,p:a.p});toast(a.ic+" "+a.name+" logged")}
+  if(t.dataset.water){const d=dayOf(today()),before=d.water||0;d.water=Math.max(0,before+ +t.dataset.water);saveDay(today());renderAll();
+    if(before<3000&&d.water>=3000){confetti();toast("3 litres done! 💧")}}
+  if(t.dataset.bought)bought(t.dataset.bought);
+  if(t.id==="gSwitch"){const need=groceryNeeds().filter(i=>i.packs),cur=gStore||bestStore(need).best;gStore=cur==="am"?"no":"am";if(gStore===bestStore(need).best)gStore=null;renderGrocery()}
+  if(t.id==="gAll"){gAll=!gAll;t.setAttribute("aria-pressed",gAll);t.textContent=gAll?"Show only what to buy":"Show all items";renderGrocery()}
+  if(t.dataset.rdel){S.routine=S.routine.filter(r=>r.id!==t.dataset.rdel);saveMain();renderAll()}
+  if(t.dataset.step){bump(t.dataset.step,+t.dataset.d);renderAll()}
+  if(t.dataset.pdel){S.pantry=S.pantry.filter(p=>p.id!==t.dataset.pdel);saveMain();renderAll()}
+  if(t.dataset.wdel){S.weights=S.weights.filter(w=>w.d!==t.dataset.wdel);saveMain();renderAll()}
+  if(t.dataset.cooked){const r=RECIPES[+t.dataset.cooked];for(const[id,n]of Object.entries(r.stock))bump(id,n);renderAll();confetti();toast("Boxes added to the fridge. Future you says thanks.")}
+  if(t.dataset.mode){mode=t.dataset.mode;$$("[data-mode]").forEach(b=>b.setAttribute("aria-pressed",b===t));renderPrompts()}
+  if(t.dataset.prompt){$("#chatIn").value=t.dataset.prompt;$("#chatForm").requestSubmit()}
+});
+$("#cookLunch").onclick=()=>{bump("lunchbox",1);renderAll()};
+$("#cookDinner").onclick=()=>{bump("dinnerbox",1);renderAll()};
+$("#customForm").onsubmit=e=>{e.preventDefault();addEntry({name:$("#cName").value.trim(),k:+$("#cK").value||0,p:+$("#cP").value||0});e.target.reset();toast("Added")};
+$("#pantryForm").onsubmit=e=>{e.preventDefault();S.pantry.push({id:uid(),name:$("#pName").value.trim(),qty:+$("#pQ").value||0,unit:$("#pU").value.trim()||"pcs",low:+$("#pL").value||0});saveMain();e.target.reset();renderAll()};
+$("#wForm").onsubmit=e=>{e.preventDefault();const kg=+$("#wIn").value;if(!kg)return;const d=today(),prev=S.weights.length?S.weights[S.weights.length-1].kg:null;
+  S.weights=S.weights.filter(w=>w.d!==d).concat([{d,kg}]).sort((a,b)=>a.d<b.d?-1:1);saveMain();e.target.reset();renderAll();
+  if(prev&&kg<prev){confetti();toast(`Down ${(prev-kg).toFixed(1)} kg. Keep going!`)}else toast("Weight logged")};
+document.addEventListener("change",e=>{if(e.target.dataset&&e.target.dataset.price){S.prices=S.prices||{};S.prices[e.target.dataset.price]=+e.target.value||0;saveMain();renderGrocery();return}
+  const id=e.target.dataset&&e.target.dataset.rt;if(!id)return;const d=dayOf(today());d.done=(d.done||[]).filter(x=>x!==id);
+  const before=glowStreak();if(e.target.checked)d.done.push(id);saveDay(today());renderAll();
+  if(e.target.checked){const daily=S.routine.filter(r=>r.f==="daily");if(daily.every(r=>d.done.includes(r.id))&&glowStreak()>before){confetti();toast("Full routine done. Glow streak +1 ✨")}}});
+$("#rForm").onsubmit=e=>{e.preventDefault();S.routine.push({id:uid(),name:$("#rName").value.trim(),f:$("#rFreq").value});saveMain();e.target.reset();renderAll()};
+for(const [id,k] of [["#sRem","remind"],["#sK","kcal"],["#sP","protein"],["#sG","goal"]])$(id).onchange=e=>{S.settings[k]=+e.target.value;saveMain();renderAll()};
+
+/* coach */
+const PROMPTS={coach:["How am I doing today?","I'm hungry at 6 PM, what should I do?","Am I losing weight at a good pace?","What should I buy this week?"],
+  chef:["What can I cook with what's in my fridge?","Give me a new Indian-style box recipe","How do I keep chicken juicy in the air fryer?","Plan my Sunday cook session"]};
+function renderPrompts(){$("#prompts").innerHTML=PROMPTS[mode].map(p=>`<button class="chip" data-prompt="${esc(p)}">${esc(p)}</button>`).join("")}
+function context(){const t=totals(),s=S.settings,last7=[];for(let i=1;i<=7;i++){const d=new Date();d.setDate(d.getDate()-i);const x=totals(dkey(d));if(x.k)last7.push(dkey(d)+": "+x.k+" kcal/"+x.p+" g")}
+  return `Me: start ${s.start} kg, goal ${s.goal} kg, wants belly fat down. Targets ${s.kcal} kcal and ${s.protein} g protein a day. Routine: gym in the morning, double espresso, creatine, whey shake in water, optional banana, lunch box ~1-2 PM (chicken, rice, veg), dinner box ~7:30 PM (chicken or white fish, potatoes, 2 eggs, yogurt, salad), nothing after 8 PM. Cooks Sunday plus Wednesday or Thursday night. Has air fryer, oven, rice cooker. Non-veg, eats anything, wants easy cooking. Lives in UAE (Dubai time), shops Noon/Amazon, budget under AED 900 a month.
+Now: ${new Date().toString().slice(0,21)}. Today so far: ${t.k} kcal, ${t.p} g protein. Logged today: ${((DAYS[today()]||{}).entries||[]).map(x=>x.name).join(", ")||"nothing"}.
+Last 7 days: ${last7.join("; ")||"no data"}.
+Weights: ${S.weights.slice(-8).map(w=>w.d+" "+w.kg).join(", ")||"none yet"}.
+Fridge/pantry: ${S.pantry.map(p=>p.name+" "+p.qty+" "+p.unit).join("; ")}.
+Also wants slimmer cheeks, better skin, hair and a thicker beard. Water today: ${((DAYS[today()]||{}).water||0)} ml. Routine done today: ${((DAYS[today()]||{}).done||[]).map(id=>(S.routine.find(r=>r.id===id)||{}).name).filter(Boolean).join(", ")||"nothing"}. Uses minoxidil and beard microneedling; be honest that face fat isn't spot-reduced.`}
+async function ask(q){const sample=await claude.use("sample").catch(()=>null);
+  if(!sample){const sys=(mode==="coach"?"You are my friendly nutrition coach. Practical fat-loss advice with high protein, under 120 words, plain text.":"You are my personal chef. Easy low-oil batch recipes for air fryer/oven/rice cooker, grams and kcal/protein per box, short steps.")+"\n\nMy data:\n"+context()+"\n\nQuestion: "+q;
+    window.open("https://claude.ai/new?q="+encodeURIComponent(sys),"_blank","noopener");$("#chatNote").textContent="Opened Claude in a new tab with your question and today's data.";return}
+  chatLog.push({role:"user",content:q});const me=document.createElement("div");me.className="msg me";me.textContent=q;$("#chat").appendChild(me);
+  const ai=document.createElement("div");ai.className="msg ai";ai.textContent="Thinking...";$("#chat").appendChild(ai);ai.scrollIntoView({block:"end"});
+  const sys=(mode==="coach"?"You are my friendly, upbeat nutrition coach for my Fuel Box app. Give practical, specific advice for fat loss with high protein. Keep it short (under 120 words), plain text, no markdown headings. Encourage me.":"You are my personal chef for my Fuel Box app. Give easy, low-oil batch recipes using air fryer/oven/rice cooker, with exact grams per box and kcal/protein per box. Keep it short and scannable, plain text, short numbered steps.")+"\n\nMy data:\n"+context();
+  const msgs=chatLog.slice(-10).map((m,i,a)=>i===0?{role:"user",content:sys+"\n\nQuestion: "+m.content}:m);
+  $("#chatBtn").disabled=true;
+  try{const r=await sample(msgs,{cache:false,modelTier:"quick",onText:({text})=>{ai.textContent=text;ai.scrollIntoView({block:"end"})}});ai.textContent=r.text;chatLog.push({role:"assistant",content:r.text})}
+  catch(e){ai.textContent=e.code==="rate_limited"?"I need a short breather. Try again in a minute.":e.code==="not_granted"?"Coach access was turned off. You can allow it from the page's permissions.":"Couldn't reach the coach right now.";chatLog.pop()}
+  $("#chatBtn").disabled=false}
+$("#chatForm").onsubmit=e=>{e.preventDefault();const q=$("#chatIn").value.trim();if(!q)return;$("#chatIn").value="";ask(q)};
+
+/* confetti */
+function confetti(){if(matchMedia("(prefers-reduced-motion:reduce)").matches)return;const c=$("#confetti"),x=c.getContext("2d");c.width=innerWidth;c.height=innerHeight;
+  const ps=Array.from({length:90},()=>({x:innerWidth/2,y:innerHeight*0.35,vx:(Math.random()-.5)*12,vy:Math.random()*-12-3,s:Math.random()*6+4,c:Math.random()<.7?"#ffd400":"#f6f3e6",r:Math.random()*6}));
+  let f=0;(function tick(){x.clearRect(0,0,c.width,c.height);ps.forEach(p=>{p.x+=p.vx;p.y+=p.vy;p.vy+=.45;p.r+=.2;x.save();x.translate(p.x,p.y);x.rotate(p.r);x.fillStyle=p.c;x.fillRect(-p.s/2,-p.s/4,p.s,p.s/2);x.restore()});
+    if(++f<90)requestAnimationFrame(tick);else x.clearRect(0,0,c.width,c.height)})()}
+
+/* three.js orb: fills up with today's protein */
+let orbTarget=0;
+(function orb(){if(!window.THREE)return;const cv=$("#orb");const r=new THREE.WebGLRenderer({canvas:cv,alpha:true,antialias:true});r.setPixelRatio(Math.min(devicePixelRatio,2));r.setSize(56,56,false);
+  const sc=new THREE.Scene(),cam=new THREE.PerspectiveCamera(40,1,.1,10);cam.position.z=3.2;
+  const wire=new THREE.Mesh(new THREE.IcosahedronGeometry(1,1),new THREE.MeshBasicMaterial({color:0xffd400,wireframe:true}));
+  const core=new THREE.Mesh(new THREE.IcosahedronGeometry(.9,1),new THREE.MeshBasicMaterial({color:0xffd400,transparent:true,opacity:.15}));sc.add(wire,core);
+  let cur=0;const still=matchMedia("(prefers-reduced-motion:reduce)").matches;
+  (function loop(){cur+=(orbTarget-cur)*.05;core.scale.setScalar(.3+cur*.75);core.material.opacity=.15+cur*.7;if(!still){wire.rotation.y+=.01;wire.rotation.x+=.004;core.rotation.y-=.006}r.render(sc,cam);requestAnimationFrame(loop)})()})();
+
+/* backup */
+$("#bkOut").onclick=()=>{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify({S,DAYS})],{type:"application/json"}));a.download="fuelbox-backup-"+today()+".json";a.click()};
+$("#bkIn").onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const j=JSON.parse(await f.text());if(!j.S)throw 0;S=Object.assign(structuredClone(DEFAULT),j.S);DAYS=j.DAYS||{};saveLocal();renderAll();toast("Backup restored")}catch(_){toast("That file isn't a Fuel Box backup")}e.target.value=""};
+if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
+/* boot */
+loadLocal();renderRecipes();renderPrompts();renderAll();
+setInterval(renderAll,60000);
+(async()=>{db=await claude.use("db").catch(()=>null);
+  if(!db){note("Saved on this device only.");return}
+  note("Synced to your account. Works on any device you open it on.");
+  const tm=setTimeout(()=>note("Sync is slow right now. Your entries are kept on this device."),10000);
+  db.doc("app/main").onSnapshot(snap=>{clearTimeout(tm);if(snap.exists){const d=snap.data();S={settings:{...DEFAULT.settings,...d.settings},weights:d.weights||[],pantry:d.pantry||DEFAULT.pantry,routine:d.routine||DEFAULT_ROUTINE,spend:d.spend||[],prices:d.prices||{}}}else saveMain();saveLocal();renderAll()},err=>note("Sync error: "+(err.code||"")));
+  db.collection("days").onSnapshot(qs=>{const local=DAYS;DAYS={};qs.docs.forEach(d=>DAYS[d.id]=d.data());
+    for(const k in local)if(!DAYS[k]&&local[k].entries&&local[k].entries.length){DAYS[k]=local[k];saveDay(k)}saveLocal();renderAll()},err=>note("Sync error: "+(err.code||"")));
+})();
+</script>
+
+</body></html>
