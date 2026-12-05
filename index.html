@@ -112,6 +112,17 @@ nav button[aria-current="page"]{color:var(--y)}
       <div class="quick" id="quick"></div>
     </div>
     <div class="card">
+      <div class="label">Ate something else? Snap it</div>
+      <div class="muted">1. Take or pick a photo. 2. Send it to Claude, which estimates the nutrition. 3. Copy Claude's FUELBOX line and paste it here to log it.</div>
+      <label class="btn ghost" style="text-align:center;cursor:pointer">📷 Take or pick a photo<input type="file" id="snapIn" accept="image/*" capture="environment" hidden></label>
+      <img id="snapImg" alt="Your food photo" hidden style="border-radius:12px;max-height:220px;object-fit:cover">
+      <input id="snapNote" placeholder="Optional: what and how much, e.g. chicken shawarma, large">
+      <button class="btn" type="button" id="snapAsk">Send to Claude for calories</button>
+      <div class="muted" id="snapMsg"></div>
+      <textarea id="snapPaste" rows="2" placeholder="Paste Claude's reply here (the FUELBOX line)"></textarea>
+      <button class="btn" type="button" id="snapLog">Log it</button>
+    </div>
+    <div class="card">
       <div class="label">Add something else</div>
       <form id="customForm" class="row">
         <input id="cName" placeholder="Food, e.g. 2 dates" required style="flex:2 1 160px">
@@ -420,7 +431,7 @@ function renderToday(){
   $("#pep").textContent=pep(t);
   $("#quick").innerHTML=QUICK.map(q=>{const n=e.filter(x=>x.q===q.id).length;
     return `<button class="qbtn ${n?"done":""}" data-q="${q.id}"><span class="ic">${q.ic}</span><b>${q.name}${n>1?" ×"+n:""}</b><span>${q.k} kcal · ${q.p} g</span></button>`}).join("");
-  $("#log").innerHTML=e.length?e.slice().reverse().map(x=>`<li><div class="grow">${esc(x.name)}<div class="meta">${esc(x.t)} · ${+x.k} kcal · ${+x.p} g protein</div></div><button class="x" data-del="${esc(x.id)}" aria-label="Remove">×</button></li>`).join("")
+  $("#log").innerHTML=e.length?e.slice().reverse().map(x=>`<li><div class="grow">${esc(x.name)}<div class="meta">${esc(x.t)} · ${+x.k} kcal · ${+x.p} g protein${x.c!=null?" · "+(+x.c)+" g carbs · "+(+x.f)+" g fat":""}</div></div><button class="x" data-del="${esc(x.id)}" aria-label="Remove">×</button></li>`).join("")
     :`<li class="muted">Nothing logged yet. Tap a quick-log button above.</li>`;
   const st=streak();$("#streak").textContent="🔥 "+st+(st===1?" day":" days");
   orbTarget=Math.min(t.p/s.protein,1);
@@ -549,6 +560,19 @@ let orbTarget=0;
   let cur=0;const still=matchMedia("(prefers-reduced-motion:reduce)").matches;
   (function loop(){cur+=(orbTarget-cur)*.05;core.scale.setScalar(.3+cur*.75);core.material.opacity=.15+cur*.7;if(!still){wire.rotation.y+=.01;wire.rotation.x+=.004;core.rotation.y-=.006}r.render(sc,cam);requestAnimationFrame(loop)})()})();
 
+/* snap a meal */
+let snapFile=null;
+const snapPrompt=()=>"Estimate the nutrition of the food in the attached photo"+($("#snapNote").value.trim()?" ("+$("#snapNote").value.trim()+")":"")+". I'm on 1,550 kcal / ~145 g protein a day for fat loss. Give a short breakdown and one tip, then end with exactly one line in this format so my app can read it:\nFUELBOX: <food name> | <kcal> | <protein g> | <carbs g> | <fat g>";
+$("#snapIn").onchange=e=>{snapFile=e.target.files[0]||null;const im=$("#snapImg");if(snapFile){im.src=URL.createObjectURL(snapFile);im.hidden=false}};
+$("#snapAsk").onclick=async()=>{const txt=snapPrompt();
+  if(snapFile&&navigator.canShare&&navigator.canShare({files:[snapFile]})){try{await navigator.share({files:[snapFile],text:txt});$("#snapMsg").textContent="Pick the Claude app in the share menu. When it answers, copy the FUELBOX line and paste it below.";return}catch(e){if(e.name==="AbortError")return}}
+  try{await navigator.clipboard.writeText(txt)}catch(e){}
+  window.open("https://claude.ai/new?q="+encodeURIComponent(txt),"_blank","noopener");
+  $("#snapMsg").textContent="Claude opened in a new tab with the question filled in. Attach your photo there with the + or paperclip button and send, then paste the FUELBOX line below."};
+$("#snapLog").onclick=()=>{const t=$("#snapPaste").value,m=t.match(/FUELBOX:\s*([^|\n]+)\|\s*([\d.]+)[^|]*\|\s*([\d.]+)[^|]*\|\s*([\d.]+)[^|]*\|\s*([\d.]+)/i);
+  if(!m){toast("Couldn't find the FUELBOX line. Paste the full reply or use the form below");return}
+  addEntry({name:m[1].trim(),k:Math.round(+m[2]),p:Math.round(+m[3]),c:Math.round(+m[4]),f:Math.round(+m[5])});
+  $("#snapPaste").value="";$("#snapNote").value="";$("#snapImg").hidden=true;$("#snapIn").value="";snapFile=null;$("#snapMsg").textContent="";toast("Logged "+m[1].trim())};
 /* backup */
 $("#bkOut").onclick=()=>{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify({S,DAYS})],{type:"application/json"}));a.download="fuelbox-backup-"+today()+".json";a.click()};
 $("#bkIn").onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const j=JSON.parse(await f.text());if(!j.S)throw 0;S=Object.assign(structuredClone(DEFAULT),j.S);DAYS=j.DAYS||{};saveLocal();renderAll();toast("Backup restored")}catch(_){toast("That file isn't a Fuel Box backup")}e.target.value=""};
