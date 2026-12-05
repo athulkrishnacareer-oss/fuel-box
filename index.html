@@ -282,9 +282,9 @@ const QUICK=[
 const AES=[
   {id:"almonds",ic:"🌰",name:"Almonds 15 g",k:90,p:3,why:"Vitamin E for skin"},
   {id:"walnuts",ic:"🧠",name:"Walnuts 15 g",k:100,p:2,why:"Omega-3 for skin and hair"},
-  {id:"pumpkin",ic:"🎃",name:"Pumpkin seeds 15 g",k:85,p:5,why:"Zinc for hair and beard"},
+  {id:"pumpkin",ic:"🌻",name:"Sunflower seeds 15 g",k:90,p:3,why:"Vitamin E and zinc for skin and hair"},
   {id:"brazil",ic:"🥜",name:"Brazil nut ×1",k:33,p:1,why:"Selenium. One a day max"},
-  {id:"sardines",ic:"🐟",name:"Sardines 1 can",k:190,p:22,why:"Omega-3 and protein"},
+  {id:"sardines",ic:"🐟",name:"Tuna 1 can",k:120,p:26,why:"Cheap lean protein"},
   {id:"orange",ic:"🍊",name:"Orange",k:60,p:1,why:"Vitamin C for collagen"},
   {id:"greentea",ic:"🍵",name:"Green tea",k:0,p:0,why:"Antioxidants, no sugar"},
   {id:"spinach",ic:"🥬",name:"Spinach 100 g",k:25,p:3,why:"Iron and folate for hair"},
@@ -304,9 +304,9 @@ const GROC=[
   {pid:"creatine",name:"Creatine monohydrate, 300 g",pack:60,unit:"servings",week:7,aed:75,q:"creatine monohydrate 300g",pick:"Optimum Nutrition Micronized Creatine 300 g",url:"https://www.amazon.ae/dp/B002DYIZEE"},
   {pid:"coffee",name:"Espresso pods / coffee",pack:20,unit:"shots",week:7,aed:25,q:"espresso coffee"},
   {pid:"nuts",name:"Almonds + walnuts mix, 500 g",pack:33,unit:"handfuls",week:7,aed:30,q:"almonds walnuts 500g"},
-  {pid:"seeds",name:"Pumpkin seeds, 250 g",pack:16,unit:"handfuls",week:4,aed:20,q:"pumpkin seeds 250g",pick:"True Elements Raw Pumpkin Seeds 250 g",url:"https://www.amazon.ae/dp/B01M3SDPPK"},
+  {pid:"seeds",name:"Sunflower seeds, 200 g",pack:13,unit:"handfuls",week:4,aed:10,q:"sunflower seeds",pick:"True Elements Raw Pumpkin Seeds 250 g",url:"https://www.amazon.ae/dp/B01M3SDPPK"},
   {pid:"oranges",name:"Oranges, 1 kg",pack:6,unit:"pcs",week:5,aed:7,q:"oranges 1kg"},
-  {pid:"sardines",name:"Sardines in water, 6 tins",pack:6,unit:"cans",week:2,aed:55,q:"sardines in water",pick:"Season Sardines in Water, No Salt Added, 6 tins",url:"https://www.amazon.ae/dp/B08LF1NGBV"},
+  {pid:"sardines",name:"Tuna in water, 2 tins",pack:2,unit:"cans",week:2,aed:12,q:"light tuna in water",pick:"Season Sardines in Water, No Salt Added, 6 tins",url:"https://www.amazon.ae/dp/B08LF1NGBV"},
   {pid:"water",name:"Water, 12 × 1.5 L",pack:12,unit:"bottles",week:14,aed:15,q:"drinking water 1.5l 12"},
 ];
 const DEFAULT_ROUTINE=[
@@ -363,7 +363,7 @@ function persist(path,dataFn){saveLocal();if(!db)return;clearTimeout(timers[path
 const saveMain=()=>persist("app/main",()=>({settings:S.settings,weights:S.weights,pantry:S.pantry,routine:S.routine,spend:S.spend||[],prices:S.prices||{}}));
 let gAll=false,gStore=null;
 /* Quick-delivery stores. Noon Minutes: exact product pages. Amazon Now: opens Amazon Now results for the item (no public product links). */
-const NM={chicken:["Al Areesh Chicken Breast Calibrated","https://minutes.noon.com/uae-en/now-product/Z7E4DC07F249C6C853572Z-1/"],fish:["Blu Sea Pangasius White Fish Fillets","https://minutes.noon.com/uae-en/now-product/Z89FC28A6DA3B4FFE1E29Z-1/"],eggs:["Al Jazira Golden Eggs Brown Medium, 30 pcs","https://minutes.noon.com/uae-en/now-product/Z77096D0127B38B666908Z-1/"],rice:["India Gate Super Basmati Rice","https://minutes.noon.com/uae-en/now-product/ZEF687A23A131723A4386Z-1/"],potato:["Potato (Pakistan)","https://minutes.noon.com/uae-en/now-product/Z837D641E38A198B8078BZ-1/"],veg:["Emborg Frozen Mixed Vegetables","https://minutes.noon.com/uae-en/now-product/Z29CF53F02AF9AFC98B87Z-1/"],yogurt:["Al Rawabi Plain Greek Yogurt","https://minutes.noon.com/uae-en/now-product/ZA26810507869C89593CCZ-1/"],banana:["Banana Ripe","https://minutes.noon.com/uae-en/now-product/ZA01DCA6DF031453807E4Z-1/"],whey:["Optimum Nutrition Gold Standard Whey","https://minutes.noon.com/uae-en/now-product/ZFECFD4E05B73A1DBB5B8Z-1/"],creatine:["MuscleBlaze Creatine Monohydrate 250 g","https://minutes.noon.com/uae-en/now-product/Z2CFD61C0786054F70D59Z-1/"],coffee:["Coffee Planet Espresso Capsules","https://minutes.noon.com/uae-en/now-product/Z87C83533A9EFB1283521Z-1/"],nuts:["Mawa Raw Almonds","https://minutes.noon.com/uae-en/now-product/ZF86D9A074C64E883C5E5Z-1/"],oranges:["Orange Valencia (Egypt)","https://minutes.noon.com/uae-en/now-product/Z5F634BCA77E57730D2BDZ-1/"],sardines:["John West Sardines in Sunflower Oil","https://minutes.noon.com/uae-en/now-product/ZB2CB7CD0A96DA002CE9EZ-1/"],water:["Mai Dubai Drinking Water","https://minutes.noon.com/uae-en/now-product/ZD67AECE33392CBE54693Z-1/"]};
+const NM={chicken:["Al Areesh Chicken Breast Calibrated","https://minutes.noon.com/uae-en/now-product/Z7E4DC07F249C6C853572Z-1/"],fish:["Blu Sea Pangasius White Fish Fillets","https://minutes.noon.com/uae-en/now-product/Z89FC28A6DA3B4FFE1E29Z-1/"],eggs:["Al Jazira Golden Eggs Brown Medium, 30 pcs","https://minutes.noon.com/uae-en/now-product/Z77096D0127B38B666908Z-1/"],rice:["India Gate Super Basmati Rice","https://minutes.noon.com/uae-en/now-product/ZEF687A23A131723A4386Z-1/"],potato:["Potato (Pakistan)","https://minutes.noon.com/uae-en/now-product/Z837D641E38A198B8078BZ-1/"],veg:["Emborg Frozen Mixed Vegetables","https://minutes.noon.com/uae-en/now-product/Z29CF53F02AF9AFC98B87Z-1/"],yogurt:["Al Rawabi Plain Greek Yogurt","https://minutes.noon.com/uae-en/now-product/ZA26810507869C89593CCZ-1/"],banana:["Banana Ripe","https://minutes.noon.com/uae-en/now-product/ZA01DCA6DF031453807E4Z-1/"],whey:["Basix Whey Protein (budget pick)","https://minutes.noon.com/uae-en/now-product/Z6E57B0A7C75031E327C6Z-1/"],creatine:["MuscleBlaze Creatine Monohydrate 250 g","https://minutes.noon.com/uae-en/now-product/Z2CFD61C0786054F70D59Z-1/"],coffee:["Coffee Planet Espresso Capsules","https://minutes.noon.com/uae-en/now-product/Z87C83533A9EFB1283521Z-1/"],nuts:["Mawa Raw Almonds","https://minutes.noon.com/uae-en/now-product/ZF86D9A074C64E883C5E5Z-1/"],oranges:["Orange Valencia (Egypt)","https://minutes.noon.com/uae-en/now-product/Z5F634BCA77E57730D2BDZ-1/"],sardines:["Siblou Light Tuna in Water","https://minutes.noon.com/uae-en/now-product/ZAA560E9D3279D38FED7FZ-1/"],seeds:["Castania Sunflower Seeds","https://minutes.noon.com/uae-en/now-product/ZDAA99726FFDAD7CBFB2EZ-1/"],water:["Mai Dubai Drinking Water","https://minutes.noon.com/uae-en/now-product/ZD67AECE33392CBE54693Z-1/"]};
 const STORES={nm:"Noon Minutes",an:"Amazon Now"};
 function link(i,st){if(st==="nm"){const a=NM[i.pid];return a?[a[0],a[1],true]:[null,"https://minutes.noon.com/uae-en/search/?q="+encodeURIComponent(i.q),false]}
   return [null,"https://www.amazon.ae/s?k="+encodeURIComponent(i.q)+"&almBrandId=sAuWWBROaG",false]}
@@ -384,7 +384,7 @@ function renderGrocery(){const m=today().slice(0,7),spent=(S.spend||[]).filter(s
     <div class="meta" style="color:var(--y2)">${pk?"Pick: "+esc(pk):"Opens "+STORES[st]+" results: choose the cheapest one"}</div><div class="meta">You have ${fmt(i.have)} ${esc(i.unit)} · need ${fmt(i.week*cover()/7)} for ${cover()} days</div>
     <label class="meta row" style="gap:6px">Price on ${STORES[st]}, AED <input type="number" inputmode="decimal" data-price="${st}:${esc(i.pid)}" value="${price(i,st)}" style="width:80px;padding:4px 6px"></label></div>
     <div style="display:flex;flex-direction:column;gap:6px;flex:none"><a class="btn sm" href="${esc(url)}" target="_blank" rel="noopener" style="text-decoration:none;text-align:center">${direct?"Open product":"Search"} ↗</a>
-    <button class="btn sm ghost" data-bought="${esc(i.pid)}">Bought</button></div></li>`}).join("")
+    ${direct?`<a class="btn sm ghost" href="https://minutes.noon.com/uae-en/search/?q=${encodeURIComponent(i.q)}" target="_blank" rel="noopener" style="text-decoration:none;text-align:center">Out of stock? Find cheaper</a>`:""}<button class="btn sm ghost" data-bought="${esc(i.pid)}">Bought</button></div></li>`}).join("")
     :`<li class="muted">Nothing needed. Your fridge covers the next ${cover()} days. 🎉</li>`;
   const mine=(S.spend||[]).filter(x=>x.d.slice(0,7)===m);
   $("#spendList").innerHTML=mine.length?mine.slice().reverse().map((x,i)=>`<li><div class="grow">${x.n?x.n+" × ":""}${esc(x.name)}<div class="meta">${esc(x.d)} · ${Math.round(x.aed)} AED</div></div><button class="x" data-sdel="${esc(x.id||("i"+(mine.length-1-i)))}" aria-label="Remove purchase">×</button></li>`).join(""):`<li class="muted">Nothing bought yet this month.</li>`;
