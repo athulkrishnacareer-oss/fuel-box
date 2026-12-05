@@ -153,9 +153,9 @@ nav button[aria-current="page"]{color:var(--y)}
       <h2>Groceries</h2>
       <div class="kpi"><div><span class="label">This list</span><b id="gList">–</b></div><div><span class="label">Spent this month</span><b id="gSpent">–</b></div><div><span class="label">Left of 900</span><b id="gLeft">–</b></div></div>
       <svg viewBox="0 0 300 14" style="width:100%;height:auto"><rect width="300" height="14" rx="7" fill="#2b2a22"/><rect id="gBar" width="0" height="14" rx="7" fill="var(--y)"/></svg>
-      <div class="muted">The list is worked out from what's in your fridge and one week of the plan. The app prices the whole list on Amazon and on Noon and shows only the cheaper store, so you order from one place. Prices start as my estimates. Type the real price from the app into an item once, and the comparison uses it from then on. Fresh items open a store search, because stock changes by area. The app can't add items to your cart for you. Tick "Bought" once it arrives and it goes into your fridge stock and this month's spend.</div>
+      <div class="muted">Rebuilt fresh every day from what's in your fridge. It prices the whole list on Noon Minutes and Amazon Now and shows only the cheaper one, so you order from one place. Prices start as estimates: type the real price once and it's used from then on. Noon Minutes buttons open the exact product. Amazon Now doesn't offer public product links, so its buttons open Amazon Now results. Neither store lets an outside app fill your cart. Tick "Bought" once it arrives and it goes into your fridge stock and this month's spend.</div>
       <div class="portion" id="gCompare"></div>
-      <div class="row"><button class="chip" id="gAll" aria-pressed="false">Show all items</button><button class="chip" id="gSwitch">Show the other list</button></div>
+      <div class="row"><label class="meta" for="gCover">Order for</label><select id="gCover" style="width:auto;padding:6px"><option value="3">3 days</option><option value="7">7 days</option></select><button class="chip" id="gAll" aria-pressed="false">Show all items</button><button class="chip" id="gSwitch">Show the other list</button></div>
     </div>
     <ul class="list" id="groc"></ul>
   </section>
@@ -343,31 +343,30 @@ const timers={};
 function persist(path,dataFn){saveLocal();if(!db)return;clearTimeout(timers[path]);timers[path]=setTimeout(()=>{db.doc(path).set(dataFn()).catch(e=>note("Could not save: "+(e.code||e.message)))},500);}
 const saveMain=()=>persist("app/main",()=>({settings:S.settings,weights:S.weights,pantry:S.pantry,routine:S.routine,spend:S.spend||[],prices:S.prices||{}}));
 let gAll=false,gStore=null;
-/* extra store picks so each item has a page in both stores; missing ones open that store's search */
-const ALT={rice:{no:["India Gate Basmati Rice 2 kg","https://supermall.noon.com/uae-en/basmati-rice-2kg/N12279524A/p/"]},
-  creatine:{no:["GAT Sport Creatine Monohydrate 300 g","https://www.noon.com/uae-en/creatine-monohydrate-300g-60-servings-unflavored-pure-100-creatine-for-muscle-strength-power-endurance-supports-muscle-growth-performance-no-fillers/Z10952E0B909556D22A56Z/p/"]},
-  sardines:{no:["Beach Cliff Sardines in Water (12 tins, buy once)","https://www.noon.com/uae-en/beach-cliff-wild-caught-sardines-in-water-12-pack/ZDD916E69E9EE84E29AE0Z/p/"]}};
-const STORES={am:"Amazon",no:"Noon"},FEE=10,FREE_OVER=100;
-function link(i,st){const own=i.url&&(i.url.includes("amazon")?"am":"no")===st;if(own)return [i.pick,i.url];const a=(ALT[i.pid]||{})[st];if(a)return a;
-  return [null,st==="am"?"https://www.amazon.ae/s?k="+encodeURIComponent(i.q):"https://www.noon.com/uae-en/search/?q="+encodeURIComponent(i.q)]}
+/* Quick-delivery stores. Noon Minutes: exact product pages. Amazon Now: opens Amazon Now results for the item (no public product links). */
+const NM={chicken:["Al Areesh Chicken Breast Calibrated","https://minutes.noon.com/uae-en/now-product/Z7E4DC07F249C6C853572Z-1/"],fish:["Blu Sea Pangasius White Fish Fillets","https://minutes.noon.com/uae-en/now-product/Z89FC28A6DA3B4FFE1E29Z-1/"],eggs:["Al Jazira Golden Eggs Brown Medium, 30 pcs","https://minutes.noon.com/uae-en/now-product/Z77096D0127B38B666908Z-1/"],rice:["India Gate Super Basmati Rice","https://minutes.noon.com/uae-en/now-product/ZEF687A23A131723A4386Z-1/"],potato:["Potato (Pakistan)","https://minutes.noon.com/uae-en/now-product/Z837D641E38A198B8078BZ-1/"],veg:["Emborg Frozen Mixed Vegetables","https://minutes.noon.com/uae-en/now-product/Z29CF53F02AF9AFC98B87Z-1/"],yogurt:["Al Rawabi Plain Greek Yogurt","https://minutes.noon.com/uae-en/now-product/ZA26810507869C89593CCZ-1/"],banana:["Banana Ripe","https://minutes.noon.com/uae-en/now-product/ZA01DCA6DF031453807E4Z-1/"],whey:["Optimum Nutrition Gold Standard Whey","https://minutes.noon.com/uae-en/now-product/ZFECFD4E05B73A1DBB5B8Z-1/"],creatine:["MuscleBlaze Creatine Monohydrate 250 g","https://minutes.noon.com/uae-en/now-product/Z2CFD61C0786054F70D59Z-1/"],coffee:["Coffee Planet Espresso Capsules","https://minutes.noon.com/uae-en/now-product/Z87C83533A9EFB1283521Z-1/"],nuts:["Mawa Raw Almonds","https://minutes.noon.com/uae-en/now-product/ZF86D9A074C64E883C5E5Z-1/"],oranges:["Orange Valencia (Egypt)","https://minutes.noon.com/uae-en/now-product/Z5F634BCA77E57730D2BDZ-1/"],sardines:["John West Sardines in Sunflower Oil","https://minutes.noon.com/uae-en/now-product/ZB2CB7CD0A96DA002CE9EZ-1/"],water:["Mai Dubai Drinking Water","https://minutes.noon.com/uae-en/now-product/ZD67AECE33392CBE54693Z-1/"]};
+const STORES={nm:"Noon Minutes",an:"Amazon Now"};
+function link(i,st){if(st==="nm"){const a=NM[i.pid];return a?[a[0],a[1],true]:[null,"https://minutes.noon.com/uae-en/search/?q="+encodeURIComponent(i.q),false]}
+  return [null,"https://www.amazon.ae/s?k="+encodeURIComponent(i.q)+"&almBrandId=sAuWWBROaG",false]}
 const price=(i,st)=>{const v=(S.prices||{})[st+":"+i.pid];return v>0?+v:i.aed};
-function groceryNeeds(){return GROC.map(g=>{const p=S.pantry.find(x=>x.id===g.pid),have=p?p.qty:0,short=g.week-have;
+const cover=()=>+(S.settings.cover||7);
+function groceryNeeds(){return GROC.map(g=>{const p=S.pantry.find(x=>x.id===g.pid),have=p?p.qty:0,short=g.week*cover()/7-have;
   return {...g,have,packs:short>0?Math.ceil(short/g.pack):0}})}
-function basket(need,st){const sub=need.reduce((a,i)=>a+i.packs*price(i,st),0);return {sub,fee:sub&&sub<FREE_OVER?FEE:0,tot:sub+(sub&&sub<FREE_OVER?FEE:0)}}
-function bestStore(need){const a=basket(need,"am"),n=basket(need,"no");return {a,n,best:n.tot<a.tot?"no":"am"}}
+function basket(need,st){const sub=need.reduce((a,i)=>a+i.packs*price(i,st),0);return {sub,fee:0,tot:sub}}
+function bestStore(need){const a=basket(need,"an"),n=basket(need,"nm");return {a,n,best:a.tot<n.tot?"an":"nm"}}
 function renderGrocery(){const m=today().slice(0,7),spent=(S.spend||[]).filter(s=>s.d.slice(0,7)===m).reduce((a,s)=>a+s.aed,0);
-  const items=groceryNeeds(),need=items.filter(i=>i.packs),cap=900,{a,n,best}=bestStore(need),st=gStore||best,b=st==="am"?a:n;
+  const items=groceryNeeds(),need=items.filter(i=>i.packs),cap=900,{a,n,best}=bestStore(need),st=gStore||best,b=st==="an"?a:n;
   $("#gList").textContent=Math.round(b.tot)+" AED";$("#gSpent").textContent=Math.round(spent)+" AED";$("#gLeft").textContent=Math.round(cap-spent)+" AED";
   $("#gBar").setAttribute("width",Math.min(spent/cap,1)*300);$("#gBar").setAttribute("fill",spent>cap?"var(--bad)":"var(--y)");
-  $("#gCompare").innerHTML=need.length?`<b>Order everything on ${STORES[best]}.</b> Amazon ~${Math.round(a.tot)} AED vs Noon ~${Math.round(n.tot)} AED${a.fee||n.fee?" (includes ~"+FEE+" AED delivery under "+FREE_OVER+" AED)":""}.${gStore&&gStore!==best?` <span class="pill low">You're viewing ${STORES[gStore]}</span>`:""}`:"";
-  $("#gSwitch").textContent="Show the "+STORES[st==="am"?"no":"am"]+" list";
+  $("#gCompare").innerHTML=need.length?`<b>Today's order, ${new Date().toLocaleDateString(undefined,{weekday:"short",day:"numeric",month:"short"})}: order everything on ${STORES[best]}.</b> Noon Minutes ~${Math.round(n.tot)} AED vs Amazon Now ~${Math.round(a.tot)} AED.${gStore&&gStore!==best?` <span class="pill low">You're viewing ${STORES[gStore]}</span>`:""}`:"<b>Nothing to order today.</b> Your fridge covers the next "+cover()+" days.";
+  $("#gCover").value=String(cover());$("#gSwitch").textContent="Show the "+STORES[st==="an"?"nm":"an"]+" list";
   const show=gAll?items:need;
-  $("#groc").innerHTML=show.length?show.map(i=>{const [pk,url]=link(i,st);return `<li class="card" style="flex-direction:row;padding:12px"><div class="grow"><b>${esc(i.name)}</b> ${i.packs?`<span class="pill low">Buy ${i.packs}</span>`:'<span class="pill okp">Stocked</span>'}
-    <div class="meta" style="color:var(--y2)">${pk?"Pick: "+esc(pk):"Opens a "+STORES[st]+" search: choose the cheapest one"}</div><div class="meta">You have ${fmt(i.have)} ${esc(i.unit)} · need ${fmt(i.week)}/week</div>
+  $("#groc").innerHTML=show.length?show.map(i=>{const [pk,url,direct]=link(i,st);return `<li class="card" style="flex-direction:row;padding:12px"><div class="grow"><b>${esc(i.name)}</b> ${i.packs?`<span class="pill low">Buy ${i.packs}</span>`:'<span class="pill okp">Stocked</span>'}
+    <div class="meta" style="color:var(--y2)">${pk?"Pick: "+esc(pk):"Opens "+STORES[st]+" results: choose the cheapest one"}</div><div class="meta">You have ${fmt(i.have)} ${esc(i.unit)} · need ${fmt(i.week*cover()/7)} for ${cover()} days</div>
     <label class="meta row" style="gap:6px">Price on ${STORES[st]}, AED <input type="number" inputmode="decimal" data-price="${st}:${esc(i.pid)}" value="${price(i,st)}" style="width:80px;padding:4px 6px"></label></div>
-    <div style="display:flex;flex-direction:column;gap:6px;flex:none"><a class="btn sm" href="${esc(url)}" target="_blank" rel="noopener" style="text-decoration:none;text-align:center">${STORES[st]} ↗</a>
+    <div style="display:flex;flex-direction:column;gap:6px;flex:none"><a class="btn sm" href="${esc(url)}" target="_blank" rel="noopener" style="text-decoration:none;text-align:center">${direct?"Open product":"Search"} ↗</a>
     <button class="btn sm ghost" data-bought="${esc(i.pid)}">Bought</button></div></li>`}).join("")
-    :`<li class="muted">Nothing needed this week. Your fridge covers the plan. 🎉</li>`;
+    :`<li class="muted">Nothing needed. Your fridge covers the next ${cover()} days. 🎉</li>`;
   $("#fridgeSum").textContent="Fridge & pantry"+(S.pantry.filter(p=>p.qty<=p.low).length?" · "+S.pantry.filter(p=>p.qty<=p.low).length+" low":"")}
 function bought(pid){const g=GROC.find(x=>x.pid===pid),need=groceryNeeds(),n=(need.find(x=>x.pid===pid)||{}).packs||1,st=gStore||bestStore(need.filter(i=>i.packs)).best;let p=S.pantry.find(x=>x.id===pid);
   if(!p){p={id:pid,name:g.name.split(",")[0],qty:0,unit:g.unit,low:Math.max(1,Math.round(g.week/4))};S.pantry.push(p)}
@@ -481,7 +480,7 @@ document.addEventListener("click",e=>{const t=e.target.closest("button");if(!t)r
   if(t.dataset.water){const d=dayOf(today()),before=d.water||0;d.water=Math.max(0,before+ +t.dataset.water);saveDay(today());renderAll();
     if(before<3000&&d.water>=3000){confetti();toast("3 litres done! 💧")}}
   if(t.dataset.bought)bought(t.dataset.bought);
-  if(t.id==="gSwitch"){const need=groceryNeeds().filter(i=>i.packs),cur=gStore||bestStore(need).best;gStore=cur==="am"?"no":"am";if(gStore===bestStore(need).best)gStore=null;renderGrocery()}
+  if(t.id==="gSwitch"){const need=groceryNeeds().filter(i=>i.packs),cur=gStore||bestStore(need).best;gStore=cur==="an"?"nm":"an";if(gStore===bestStore(need).best)gStore=null;renderGrocery()}
   if(t.id==="gAll"){gAll=!gAll;t.setAttribute("aria-pressed",gAll);t.textContent=gAll?"Show only what to buy":"Show all items";renderGrocery()}
   if(t.dataset.rdel){S.routine=S.routine.filter(r=>r.id!==t.dataset.rdel);saveMain();renderAll()}
   if(t.dataset.step){bump(t.dataset.step,+t.dataset.d);renderAll()}
@@ -502,6 +501,7 @@ document.addEventListener("change",e=>{if(e.target.dataset&&e.target.dataset.pri
   const id=e.target.dataset&&e.target.dataset.rt;if(!id)return;const d=dayOf(today());d.done=(d.done||[]).filter(x=>x!==id);
   const before=glowStreak();if(e.target.checked)d.done.push(id);saveDay(today());renderAll();
   if(e.target.checked){const daily=S.routine.filter(r=>r.f==="daily");if(daily.every(r=>d.done.includes(r.id))&&glowStreak()>before){confetti();toast("Full routine done. Glow streak +1 ✨")}}});
+$("#gCover").onchange=e=>{S.settings.cover=+e.target.value;saveMain();renderAll()};
 $("#rForm").onsubmit=e=>{e.preventDefault();S.routine.push({id:uid(),name:$("#rName").value.trim(),f:$("#rFreq").value});saveMain();e.target.reset();renderAll()};
 for(const [id,k] of [["#sRem","remind"],["#sK","kcal"],["#sP","protein"],["#sG","goal"]])$(id).onchange=e=>{S.settings[k]=+e.target.value;saveMain();renderAll()};
 
