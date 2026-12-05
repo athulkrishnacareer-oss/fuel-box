@@ -52,7 +52,14 @@ input,select,textarea{background:#0f0e0b;border:1px solid var(--line);border-rad
 .list li{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:12px;background:#100f0c}
 .list li .grow{flex:1;min-width:0}
 .list li .meta{color:var(--muted);font-size:12px;font-variant-numeric:tabular-nums}
-.x{background:none;border:0;color:var(--muted);font-size:18px;padding:4px 8px}
+.x{background:#3a1515;border:1px solid var(--bad);color:var(--bad);font-size:22px;font-weight:700;line-height:1;min-width:44px;min-height:44px;border-radius:12px;flex:none}
+.qtile{display:flex;flex-direction:column;gap:6px;background:#211f17;border:1px solid var(--line);border-radius:14px;padding:6px}
+.qtile.done{border-color:var(--y);background:#2a2610}
+.qtile .qbtn{background:none;border:0;padding:6px 2px}
+.qstep{display:flex;align-items:center;justify-content:space-between;gap:4px}
+.qstep button{width:44px;height:40px;border-radius:10px;border:1px solid var(--line);background:#0f0e0b;font-size:22px;font-weight:700;color:var(--y)}
+.qstep button:disabled{opacity:.35}
+.qstep b{font-variant-numeric:tabular-nums;font-size:16px}
 .banner{background:var(--y);color:#0b0b0a;border-radius:14px;padding:12px 14px;display:flex;gap:10px;align-items:center;font-weight:600}
 .banner.warn{background:#3a2412;color:var(--warn);border:1px solid var(--warn)}
 .pill{font-size:11px;font-weight:700;border-radius:999px;padding:2px 8px;white-space:nowrap}
@@ -392,7 +399,8 @@ function glowStreak(){const daily=S.routine.filter(r=>r.f==="daily");if(!daily.l
   const ok=k=>daily.every(r=>((DAYS[k]||{}).done||[]).includes(r.id));if(!ok(dkey(d)))d.setDate(d.getDate()-1);while(ok(dkey(d))){n++;d.setDate(d.getDate()-1)}return n}
 function renderGlow(){const day=DAYS[today()]||{},w=day.water||0,done=day.done||[],e=day.entries||[];
   $("#waterLbl").textContent=(w/1000).toFixed(2)+" / 3 L";$("#waterBar").setAttribute("width",Math.min(w/3000,1)*300);
-  $("#aes").innerHTML=AES.map(a=>{const n=e.filter(x=>x.q===a.id).length;return `<button class="qbtn ${n?"done":""}" data-aes="${a.id}"><span class="ic">${a.ic}</span><b>${a.name}${n>1?" ×"+n:""}</b><span>${a.k} kcal · ${a.why}</span></button>`}).join("");
+  $("#aes").innerHTML=AES.map(a=>{const n=e.filter(x=>x.q===a.id).length;const X=a;return `<div class="qtile ${n?"done":""}"><button class="qbtn" data-aes="${X.id}" aria-label="Add ${X.name}"><span class="ic">${X.ic}</span><b>${X.name}</b><span>${a.k} kcal · ${a.why}</span></button>
+    <div class="qstep"><button data-aminus="${X.id}" aria-label="Remove one ${X.name}" ${n?"":"disabled"}>−</button><b>${n}</b><button data-aes="${X.id}" aria-label="Add one ${X.name}">+</button></div></div>`}).join("");
   const needle=lastDone("needle");
   $("#routine").innerHTML=S.routine.map(r=>{const on=done.includes(r.id),ld=lastDone(r.id),gap=r.f==="weekly"?7:r.f==="3x"?2:1;
     const due=!on&&(ld===null||ld>=gap),warn=r.id==="minox"&&needle===0;
@@ -430,8 +438,9 @@ function renderToday(){
   ring($("#ringP"),t.p,s.protein,"Protein","g","var(--y2)");
   $("#pep").textContent=pep(t);
   $("#quick").innerHTML=QUICK.map(q=>{const n=e.filter(x=>x.q===q.id).length;
-    return `<button class="qbtn ${n?"done":""}" data-q="${q.id}"><span class="ic">${q.ic}</span><b>${q.name}${n>1?" ×"+n:""}</b><span>${q.k} kcal · ${q.p} g</span></button>`}).join("");
-  $("#log").innerHTML=e.length?e.slice().reverse().map(x=>`<li><div class="grow">${esc(x.name)}<div class="meta">${esc(x.t)} · ${+x.k} kcal · ${+x.p} g protein${x.c!=null?" · "+(+x.c)+" g carbs · "+(+x.f)+" g fat":""}</div></div><button class="x" data-del="${esc(x.id)}" aria-label="Remove">×</button></li>`).join("")
+    const X=q;return `<div class="qtile ${n?"done":""}"><button class="qbtn" data-q="${X.id}" aria-label="Add ${X.name}"><span class="ic">${X.ic}</span><b>${X.name}</b><span>${q.k} kcal · ${q.p} g</span></button>
+    <div class="qstep"><button data-qminus="${X.id}" aria-label="Remove one ${X.name}" ${n?"":"disabled"}>−</button><b>${n}</b><button data-q="${X.id}" aria-label="Add one ${X.name}">+</button></div></div>`}).join("");
+  $("#log").innerHTML=e.length?e.slice().reverse().map(x=>`<li><div class="grow">${esc(x.name)}<div class="meta">${esc(x.t)} · ${+x.k} kcal · ${+x.p} g protein${x.c!=null?" · "+(+x.c)+" g carbs · "+(+x.f)+" g fat":""}</div></div><button class="x" data-del="${esc(x.id)}" aria-label="Remove this entry">−</button></li>`).join("")
     :`<li class="muted">Nothing logged yet. Tap a quick-log button above.</li>`;
   const st=streak();$("#streak").textContent="🔥 "+st+(st===1?" day":" days");
   orbTarget=Math.min(t.p/s.protein,1);
@@ -490,6 +499,8 @@ document.addEventListener("click",e=>{const t=e.target.closest("button");if(!t)r
   if(t.dataset.q){const q=QUICK.find(x=>x.id===t.dataset.q);addEntry({q:q.id,name:q.name,k:q.k,p:q.p});if(q.uses){bump(q.uses,-1);renderAll()}toast(q.ic+" "+q.name+" logged")}
   if(t.dataset.del){const k=today(),e2=DAYS[k].entries,x=e2.find(y=>y.id===t.dataset.del);DAYS[k].entries=e2.filter(y=>y!==x);
     if(x&&x.q){const q=QUICK.find(y=>y.id===x.q);if(q&&q.uses)bump(q.uses,1)}saveDay(k);renderAll()}
+  if(t.dataset.qminus||t.dataset.aminus){const id=t.dataset.qminus||t.dataset.aminus,k=today(),es=(DAYS[k]||{}).entries||[];let idx=-1;for(let i=es.length-1;i>=0;i--)if(es[i].q===id){idx=i;break}
+    if(idx>=0){es.splice(idx,1);const q=QUICK.find(y=>y.id===id);if(q&&q.uses)bump(q.uses,1);saveDay(k);renderAll();toast("Removed one")}}
   if(t.dataset.aes){const a=AES.find(x=>x.id===t.dataset.aes);addEntry({q:a.id,name:a.name,k:a.k,p:a.p});toast(a.ic+" "+a.name+" logged")}
   if(t.dataset.water){const d=dayOf(today()),before=d.water||0;d.water=Math.max(0,before+ +t.dataset.water);saveDay(today());renderAll();
     if(before<3000&&d.water>=3000){confetti();toast("3 litres done! 💧")}}
