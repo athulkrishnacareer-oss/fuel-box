@@ -158,6 +158,7 @@ nav button[aria-current="page"]{color:var(--y)}
       <div class="row"><label class="meta" for="gCover">Order for</label><select id="gCover" style="width:auto;padding:6px"><option value="3">3 days</option><option value="7">7 days</option></select><button class="chip" id="gAll" aria-pressed="false">Show all items</button><button class="chip" id="gSwitch">Show the other list</button></div>
     </div>
     <ul class="list" id="groc"></ul>
+    <div class="card"><div class="label">Bought this month · tap × to undo</div><ul class="list" id="spendList"></ul></div>
   </section>
 
   <!-- RECIPES -->
@@ -367,10 +368,12 @@ function renderGrocery(){const m=today().slice(0,7),spent=(S.spend||[]).filter(s
     <div style="display:flex;flex-direction:column;gap:6px;flex:none"><a class="btn sm" href="${esc(url)}" target="_blank" rel="noopener" style="text-decoration:none;text-align:center">${direct?"Open product":"Search"} ↗</a>
     <button class="btn sm ghost" data-bought="${esc(i.pid)}">Bought</button></div></li>`}).join("")
     :`<li class="muted">Nothing needed. Your fridge covers the next ${cover()} days. 🎉</li>`;
+  const mine=(S.spend||[]).filter(x=>x.d.slice(0,7)===m);
+  $("#spendList").innerHTML=mine.length?mine.slice().reverse().map((x,i)=>`<li><div class="grow">${x.n?x.n+" × ":""}${esc(x.name)}<div class="meta">${esc(x.d)} · ${Math.round(x.aed)} AED</div></div><button class="x" data-sdel="${esc(x.id||("i"+(mine.length-1-i)))}" aria-label="Remove purchase">×</button></li>`).join(""):`<li class="muted">Nothing bought yet this month.</li>`;
   $("#fridgeSum").textContent="Fridge & pantry"+(S.pantry.filter(p=>p.qty<=p.low).length?" · "+S.pantry.filter(p=>p.qty<=p.low).length+" low":"")}
 function bought(pid){const g=GROC.find(x=>x.pid===pid),need=groceryNeeds(),n=(need.find(x=>x.pid===pid)||{}).packs||1,st=gStore||bestStore(need.filter(i=>i.packs)).best;let p=S.pantry.find(x=>x.id===pid);
   if(!p){p={id:pid,name:g.name.split(",")[0],qty:0,unit:g.unit,low:Math.max(1,Math.round(g.week/4))};S.pantry.push(p)}
-  p.qty=fmt(p.qty+g.pack*n);S.spend=(S.spend||[]).concat([{d:today(),aed:price(g,st)*n,name:g.name}]);saveMain();renderAll();toast(`${n} × ${g.name.split(",")[0]} added to the fridge`)}
+  p.qty=fmt(p.qty+g.pack*n);S.spend=(S.spend||[]).concat([{id:uid(),d:today(),aed:price(g,st)*n,name:g.name,pid,add:g.pack*n,n}]);saveMain();renderAll();toast(`${n} × ${g.name.split(",")[0]} added to the fridge`)}
 const saveDay=k=>persist("days/"+k,()=>{const d=DAYS[k]||{};return {entries:d.entries||[],water:d.water||0,done:d.done||[]}});
 const dayOf=k=>(DAYS[k]=DAYS[k]||{entries:[]},DAYS[k].entries=DAYS[k].entries||[],DAYS[k]);
 function lastDone(id){for(let i=0;i<60;i++){const d=new Date();d.setDate(d.getDate()-i);if(((DAYS[dkey(d)]||{}).done||[]).includes(id))return i}return null}
@@ -480,6 +483,8 @@ document.addEventListener("click",e=>{const t=e.target.closest("button");if(!t)r
   if(t.dataset.water){const d=dayOf(today()),before=d.water||0;d.water=Math.max(0,before+ +t.dataset.water);saveDay(today());renderAll();
     if(before<3000&&d.water>=3000){confetti();toast("3 litres done! 💧")}}
   if(t.dataset.bought)bought(t.dataset.bought);
+  if(t.dataset.sdel){const m=today().slice(0,7),mine=(S.spend||[]).filter(x=>x.d.slice(0,7)===m),id=t.dataset.sdel,x=id[0]==="i"&&!mine.some(y=>y.id===id)?mine[+id.slice(1)]:mine.find(y=>y.id===id);
+    if(x){S.spend=S.spend.filter(y=>y!==x);const pp=x.pid&&S.pantry.find(q=>q.id===x.pid);if(pp&&x.add)pp.qty=Math.max(0,fmt(pp.qty-x.add));saveMain();renderAll();toast("Purchase removed"+(pp&&x.add?" and fridge stock taken back":""))}}
   if(t.id==="gSwitch"){const need=groceryNeeds().filter(i=>i.packs),cur=gStore||bestStore(need).best;gStore=cur==="an"?"nm":"an";if(gStore===bestStore(need).best)gStore=null;renderGrocery()}
   if(t.id==="gAll"){gAll=!gAll;t.setAttribute("aria-pressed",gAll);t.textContent=gAll?"Show only what to buy":"Show all items";renderGrocery()}
   if(t.dataset.rdel){S.routine=S.routine.filter(r=>r.id!==t.dataset.rdel);saveMain();renderAll()}
